@@ -25,6 +25,9 @@
 
 package com.threerings.opengl.scene.config;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.threerings.config.ConfigReference;
 import com.threerings.editor.Editable;
 import com.threerings.editor.EditorTypes;
@@ -35,6 +38,7 @@ import com.threerings.expr.FloatExpression;
 import com.threerings.expr.ObjectExpression.Evaluator;
 import com.threerings.expr.Scope;
 import com.threerings.expr.util.ScopeUtil;
+import com.threerings.math.Box;
 import com.threerings.math.Transform3D;
 import com.threerings.math.Vector3f;
 import com.threerings.util.DeepObject;
@@ -50,6 +54,7 @@ import com.threerings.opengl.renderer.Light;
 import com.threerings.opengl.renderer.state.LightState;
 import com.threerings.opengl.scene.BackgroundColorEffect;
 import com.threerings.opengl.scene.Scene;
+import com.threerings.opengl.scene.SceneInfluence;
 import com.threerings.opengl.scene.ViewerEffect;
 import com.threerings.opengl.util.GlContext;
 import com.threerings.opengl.util.Preloadable;
@@ -350,7 +355,8 @@ public abstract class ViewerEffectConfig extends DeepObject
     @Editable
     public Color4fExpression amount = new Color4fExpression.Constant();
 
-    /** What the lights' diffuse colors (as a sun's) are multiplied by at full amplitude. */
+    /** What the scene's suns' diffuse colors are multiplied by at full amplitude (see
+     * getSuns). */
     @Editable(min=0.0, step=0.01)
     public float lightScale = 1f;
 
@@ -382,6 +388,7 @@ public abstract class ViewerEffectConfig extends DeepObject
       final FloatExpression.Evaluator blendEvaluator = lightBlend.createEvaluator(scope);
       return new ViewerEffect() {
         @Override public void activate (Scene scene) {
+          _suns = (lightScale != 1f) ? getSuns(scene) : NO_LIGHTS;
           addCurrent();
         }
         @Override public void deactivate () {
@@ -437,7 +444,7 @@ public abstract class ViewerEffectConfig extends DeepObject
           // the lights are the scene's own, shared with everything they light; the renderer
           // only reapplies a light marked dirty
           if (lightScale != 1f) {
-            Light[] lights = lightState.getLights();
+            Light[] lights = _suns;
             if (_lastLights.length < lights.length) {
               _lastLights = new Light[lights.length];
               _lastDiffuse = new Color4f[lights.length];
@@ -459,6 +466,7 @@ public abstract class ViewerEffectConfig extends DeepObject
             _lastLightCount = lights.length;
           }
         }
+        protected Light[] _suns = NO_LIGHTS;
         protected Color4f _lastAmount = new Color4f();
         protected Color4f _lastGlobalAmbient;
         protected Light[] _lastLights = new Light[0];
@@ -468,6 +476,29 @@ public abstract class ViewerEffectConfig extends DeepObject
         protected Vector3f _translation = new Vector3f();
       };
     }
+
+    /**
+     * Returns the scene's suns: its lights that reach everywhere, as a level's environment
+     * gives it. Not the lights of the effect's own light state, which (its extent being
+     * unlimited) are whichever four of all the scene's lights, sconces and candles included,
+     * come first.
+     */
+    protected static Light[] getSuns (Scene scene)
+    {
+      List<SceneInfluence> influences = new ArrayList<>();
+      scene.getInfluences(Box.MAX_VALUE, influences);
+      List<Light> suns = new ArrayList<>();
+      for (SceneInfluence influence : influences) {
+        Light light = influence.getLight();
+        if (light != null && influence.getBounds().equals(Box.MAX_VALUE)) {
+          suns.add(light);
+        }
+      }
+      return suns.toArray(NO_LIGHTS);
+    }
+
+    /** An empty array of lights. */
+    protected static final Light[] NO_LIGHTS = new Light[0];
 
     @Override
     public void invalidate ()
