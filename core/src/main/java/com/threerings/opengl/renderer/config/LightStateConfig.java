@@ -30,6 +30,8 @@ import java.util.List;
 import com.threerings.editor.Editable;
 import com.threerings.editor.EditorTypes;
 import com.threerings.export.Exportable;
+import com.threerings.expr.Color4fExpression;
+import com.threerings.expr.ObjectExpression.Evaluator;
 import com.threerings.expr.Scope;
 import com.threerings.expr.Updater;
 import com.threerings.util.DeepObject;
@@ -71,6 +73,12 @@ public abstract class LightStateConfig extends DeepObject
     @Editable
     public LightConfig[] lights = new LightConfig[0];
 
+    /** What the ambient intensity and the lights' colors are multiplied by each frame, so that
+     * they can change over time (with the clock, say, or a variable that game code eases); null
+     * to leave them as set. */
+    @Editable(nullable=true)
+    public Color4fExpression colorScale;
+
     @Override
     public LightState getState (GlContext ctx, Scope scope, List<Updater> updaters)
     {
@@ -78,7 +86,46 @@ public abstract class LightStateConfig extends DeepObject
       for (int ii = 0; ii < lights.length; ii++) {
         slights[ii] = lights[ii].createLight(ctx, scope, false, updaters);
       }
-      return new LightState(slights, globalAmbient);
+      LightState state = new LightState(slights, globalAmbient);
+      if (colorScale != null) {
+        updaters.add(createColorScaleUpdater(scope, state));
+      }
+      return state;
+    }
+
+    @Override
+    public void invalidate ()
+    {
+      if (colorScale != null) {
+        colorScale.invalidate();
+      }
+    }
+
+    /**
+     * Creates the updater that scales the state's configured colors by colorScale.
+     */
+    protected Updater createColorScaleUpdater (Scope scope, LightState state)
+    {
+      Evaluator<Color4f> evaluator = colorScale.createEvaluator(scope);
+      Color4f ambient = state.getGlobalAmbient();
+      Light[] slights = state.getLights();
+      Color4f last = new Color4f(); // (white: the state starts with the colors unscaled)
+      return () -> {
+        Color4f scale = evaluator.evaluate();
+        if (scale.equals(last)) {
+          return;
+        }
+        last.set(scale);
+        globalAmbient.mult(scale, ambient);
+        for (int ii = 0; ii < slights.length; ii++) {
+          LightConfig.Colors colors = lights[ii].colors;
+          Light light = slights[ii];
+          colors.ambient.mult(scale, light.ambient);
+          colors.diffuse.mult(scale, light.diffuse);
+          colors.specular.mult(scale, light.specular);
+          light.dirty = true;
+        }
+      };
     }
   }
 
@@ -86,4 +133,11 @@ public abstract class LightStateConfig extends DeepObject
    * Returns the corresponding light state.
    */
   public abstract LightState getState (GlContext ctx, Scope scope, List<Updater> updaters);
+
+  /**
+   * Invalidates any cached data.
+   */
+  public void invalidate ()
+  {
+  }
 }
