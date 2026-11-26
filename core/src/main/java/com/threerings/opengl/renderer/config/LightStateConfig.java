@@ -75,7 +75,8 @@ public abstract class LightStateConfig extends DeepObject
 
     /** What the ambient intensity and the lights' colors are multiplied by each frame, so that
      * they can change over time (with the clock, say, or a variable that game code eases); null
-     * to leave them as set. */
+     * to leave them as set. Unlike SceneInfluenceConfig.Light.colorScale, it sets the colors
+     * outright (nothing else adjusts a material's lights); alpha stays as configured. */
     @Editable(nullable=true)
     public Color4fExpression colorScale;
 
@@ -116,16 +117,24 @@ public abstract class LightStateConfig extends DeepObject
           return;
         }
         last.set(scale);
-        globalAmbient.mult(scale, ambient);
+        scaleColor(globalAmbient, scale, ambient);
         for (int ii = 0; ii < slights.length; ii++) {
           LightConfig.Colors colors = lights[ii].colors;
           Light light = slights[ii];
-          colors.ambient.mult(scale, light.ambient);
-          colors.diffuse.mult(scale, light.diffuse);
-          colors.specular.mult(scale, light.specular);
+          scaleColor(colors.ambient, scale, light.ambient);
+          scaleColor(colors.diffuse, scale, light.diffuse);
+          scaleColor(colors.specular, scale, light.specular);
           light.dirty = true;
         }
       };
+    }
+
+    /**
+     * Sets result to color with its red, green and blue scaled, keeping its alpha.
+     */
+    protected static void scaleColor (Color4f color, Color4f scale, Color4f result)
+    {
+      result.set(color.r * scale.r, color.g * scale.g, color.b * scale.b, color.a);
     }
   }
 
