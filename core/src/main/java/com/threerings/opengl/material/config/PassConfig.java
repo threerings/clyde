@@ -222,6 +222,9 @@ public class PassConfig extends DeepObject
       materialState.invalidate();
     }
     textureState.invalidate();
+    if (lightStateOverride != null) {
+      lightStateOverride.invalidate();
+    }
     for (ExpressionBinding binding : staticBindings) {
       binding.invalidate();
     }
