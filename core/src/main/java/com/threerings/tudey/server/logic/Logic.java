@@ -126,8 +126,8 @@ public abstract class Logic extends ShallowObject
   }
 
   /**
-   * Determines whether this logic object's intersection handlers may fire. An actor's go quiet
-   * while it's {@link com.threerings.tudey.data.actor.Actor#INTANGIBLE}.
+   * Determines whether this logic object's intersection handlers may fire. An actor's handlers go
+   * quiet while it's {@link com.threerings.tudey.data.actor.Actor#INTANGIBLE}.
    */
   public boolean canSense ()
   {
