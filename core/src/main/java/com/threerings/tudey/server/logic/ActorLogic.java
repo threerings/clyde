@@ -176,6 +176,18 @@ public class ActorLogic extends Logic
   }
 
   /**
+   * Sets or clears the actor's {@link Actor#INTANGIBLE} flag, updating the cached collision
+   * flags to match.
+   */
+  public void setIntangible (boolean intangible)
+  {
+    if (_actor.isSet(Actor.INTANGIBLE) != intangible) {
+      _actor.set(Actor.INTANGIBLE, intangible);
+      updateCollisionFlags();
+    }
+  }
+
+  /**
    * Adds a listener for changes to the actor's collision flags.
    */
   public void addCollisionFlagObserver (CollisionFlagObserver observer)
@@ -437,6 +449,12 @@ public class ActorLogic extends Logic
   public boolean isActive ()
   {
     return !isDestroyed();
+  }
+
+  @Override
+  public boolean canSense ()
+  {
+    return !_actor.isSet(Actor.INTANGIBLE);
   }
 
   @Override
