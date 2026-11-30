@@ -177,13 +177,14 @@ public class ActorLogic extends Logic
 
   /**
    * Sets or clears the actor's {@link Actor#INTANGIBLE} flag, updating the cached collision
-   * flags to match.
+   * flags to match, and clients.
    */
   public void setIntangible (boolean intangible)
   {
     if (_actor.isSet(Actor.INTANGIBLE) != intangible) {
       _actor.set(Actor.INTANGIBLE, intangible);
       updateCollisionFlags();
+      wasUpdated(); // or a static actor's clients never see it
     }
   }
 
