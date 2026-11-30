@@ -1134,6 +1134,7 @@ public abstract class ActionLogic extends Logic
       boolean ret = false;
       for (int ii = 0, nn = _targets.size(); ii < nn; ii++) {
         if (_targets.get(ii) instanceof ActorLogic al && _flag.set(al.getActor(), config.on)) {
+          al.updateCollisionFlags(); // the server caches them
           al.wasUpdated(); // or a static actor's clients never see it
           ret = true;
         }
