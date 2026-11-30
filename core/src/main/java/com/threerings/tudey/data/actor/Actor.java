@@ -58,8 +58,16 @@ public class Actor extends DeepObject
   @Keep @ActorFlag
   public static final int WARP = (1 << 0);
 
+  /**
+   * A flag indicating that the actor is out of reach (lifted up out of the scene, say): it
+   * collides with nothing and its intersection handlers don't fire. Subclasses that compute
+   * their own collision flags must honor it.
+   */
+  @Keep @ActorFlag
+  public static final int INTANGIBLE = (1 << 1);
+
   /** The value of the last flag defined in this class. */
-  public static final int LAST_FLAG = WARP;
+  public static final int LAST_FLAG = INTANGIBLE;
 
   /**
    * Creates a new actor.
@@ -330,7 +338,7 @@ public class Actor extends DeepObject
    */
   public int getCollisionFlags ()
   {
-    return _original.collisionFlags;
+    return isSet(INTANGIBLE) ? 0 : _original.collisionFlags;
   }
 
   /**
