@@ -258,9 +258,8 @@ public class Pathfinder
     }
 
     // determine the actor's extents
-    Rect bounds = logic.getShape().getBounds();
-    int width = Math.max(1, FloatMath.iceil(bounds.getWidth() * SUBDIVISION));
-    int height = Math.max(1, FloatMath.iceil(bounds.getHeight() * SUBDIVISION));
+    Point footprint = getFootprint(logic);
+    int width = footprint.x, height = footprint.y;
 
     // create the traversal predicate
     AStarPathUtil.TraversalPred pred;
@@ -383,12 +382,35 @@ public class Pathfinder
   }
 
   /**
+   * Returns the shape, in the actor's local coordinates (the pathfinder places it along the
+   * path), that an actor plans its paths with: its own, by default. A subclass may give
+   * another (that of a vehicle it drives, say), so its paths keep the room it needs.
+   */
+  protected Shape getPathShape (ActorLogic logic)
+  {
+    return logic.getShapeElement().getLocalShape();
+  }
+
+  /**
+   * Returns the width and height (as x and y), in cells, of the footprint an actor plans its
+   * paths with (see getPathShape), turned as its own shape is.
+   */
+  protected Point getFootprint (ActorLogic logic)
+  {
+    _worldShape = getPathShape(logic).transform(_transform.set(
+      Vector2f.ZERO, logic.getShapeElement().getTransform().getRotation()), _worldShape);
+    Rect bounds = _worldShape.getBounds();
+    return new Point(Math.max(1, FloatMath.iceil(bounds.getWidth() * SUBDIVISION)),
+      Math.max(1, FloatMath.iceil(bounds.getHeight() * SUBDIVISION)));
+  }
+
+  /**
    * Determines whether the swept shape of the specified actor collides with anything.
    */
   protected boolean sweptShapeCollides (
     boolean collideActor, ActorLogic logic, Vector2f start, Vector2f end)
   {
-    _worldShape = logic.getShapeElement().getLocalShape().transform(
+    _worldShape = getPathShape(logic).transform(
       _transform.set(start, logic.getRotation()), _worldShape);
     _sweptShape = _worldShape.sweep(end.subtract(start, _translation), _sweptShape);
     if (!collideActor) {
