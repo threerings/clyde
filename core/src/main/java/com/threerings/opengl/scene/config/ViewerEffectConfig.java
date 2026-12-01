@@ -355,6 +355,11 @@ public abstract class ViewerEffectConfig extends DeepObject
     @Editable(min=0.0, step=0.01)
     public float lightScale = 1f;
 
+    /** What the scaled lights' diffuse colors are further multiplied by at full amplitude, each
+     * channel apart, to tint them as they dim; white for none. */
+    @Editable
+    public Color4f lightTint = new Color4f();
+
     /** How much of the light scale applies, from 0 to 1, so that the lights can rise and fall
      * with a changing amount (a pulse's, say). */
     @Editable
@@ -437,7 +442,7 @@ public abstract class ViewerEffectConfig extends DeepObject
           _lastGlobalAmbient.b += _lastAmount.b;
           // the lights are the scene's own, shared with everything they light; the renderer
           // only reapplies a light marked dirty
-          if (lightScale != 1f) {
+          if (lightScale != 1f || lightTint.r != 1f || lightTint.g != 1f || lightTint.b != 1f) {
             Light[] lights = lightState.getLights();
             if (_lastLights.length < lights.length) {
               _lastLights = new Light[lights.length];
@@ -446,14 +451,17 @@ public abstract class ViewerEffectConfig extends DeepObject
                 _lastDiffuse[ii] = new Color4f();
               }
             }
-            float factor = (lightScale - 1f) * scale * blendEvaluator.evaluate();
+            float amp = scale * blendEvaluator.evaluate();
+            float rf = (lightScale * lightTint.r - 1f) * amp;
+            float gf = (lightScale * lightTint.g - 1f) * amp;
+            float bf = (lightScale * lightTint.b - 1f) * amp;
             int count = 0;
             for (Light light : lights) {
               if (light.ignoresLightScale) {
                 continue;
               }
-              Color4f last = _lastDiffuse[count].set(light.diffuse.r * factor,
-                light.diffuse.g * factor, light.diffuse.b * factor, 0f);
+              Color4f last = _lastDiffuse[count].set(
+                light.diffuse.r * rf, light.diffuse.g * gf, light.diffuse.b * bf, 0f);
               light.diffuse.r += last.r;
               light.diffuse.g += last.g;
               light.diffuse.b += last.b;
