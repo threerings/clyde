@@ -286,7 +286,9 @@ public abstract class HandlerConfig extends DeepObject
   }
 
   /**
-   * Base class for the various intersection-related handlers.
+   * Base class for the various intersection-related handlers. They don't fire while their source
+   * can't sense (see {@link com.threerings.tudey.server.logic.Logic#canSense}), as when its actor
+   * is {@link com.threerings.tudey.data.actor.Actor#INTANGIBLE}.
    */
   public static abstract class BaseIntersection extends ActionHandlerConfig
   {
