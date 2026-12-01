@@ -97,6 +97,7 @@ public abstract class LightStateConfig extends DeepObject
     @Override
     public void invalidate ()
     {
+      super.invalidate();
       if (colorScale != null) {
         colorScale.invalidate();
       }
