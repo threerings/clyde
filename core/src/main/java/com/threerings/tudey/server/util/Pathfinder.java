@@ -662,6 +662,12 @@ public class Pathfinder
    * Determines whether an actor is soft: one that some traversers pass straight through (see
    * passesSoft), though it blocks the rest. Asked as the actor's flags are added and removed, so
    * the answer mustn't change in between.
+   *
+   * <p>This is for paths to follow a pairwise exception made in Actor.canCollide(Actor), which
+   * the flag maps can't see. Where a collision flag can say who passes what (a flag in the
+   * actor's flags that the traverser's mask leaves out), use the flag instead: paths already
+   * follow flags and masks with no help. Use this only when the soft actor must keep a flag the
+   * passing traverser's mask holds (a wall that some pass through, say).
    */
   protected boolean isSoft (Actor actor)
   {
