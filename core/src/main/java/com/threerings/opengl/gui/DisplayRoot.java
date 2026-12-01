@@ -242,14 +242,6 @@ public class DisplayRoot extends Root
     }
   }
 
-  /**
-   * Sets if we perform native IME composition.
-   */
-  public void setIMEComposingEnabled (boolean enabled)
-  {
-    // IME not currently supported in LWJGL 3 migration
-  }
-
   @Override
   public String getClipboardText ()
   {

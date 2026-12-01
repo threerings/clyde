@@ -1060,28 +1060,14 @@ public abstract class Root extends SimpleOverlay
         FocusEvent lost = new FocusEvent(oldFocus, getTickStamp(), FocusEvent.FOCUS_LOST);
         oldFocus.dispatchEvent(lost);
         _focusConsumer.accept(lost);
-//                if (oldFocus instanceof IMEComponent) {
-//                    setIMEFocus(false);
-//                }
       }
       if (_focus != null) {
         FocusEvent gained = new FocusEvent(_focus, getTickStamp(), FocusEvent.FOCUS_GAINED);
         _focus.dispatchEvent(gained);
         _focusConsumer.accept(gained);
-//                if (_focus instanceof IMEComponent) {
-//                    setIMEFocus(true);
-//                }
       }
     }
   }
-
-//    /**
-//     * Called when the focus of an IME enabled component changes.
-//     */
-//    protected void setIMEFocus (boolean focused)
-//    {
-//        IME.setEnabled(focused);
-//    }
 
   /**
    * Called by a window when its position changes. This triggers a recomputation of the hover
