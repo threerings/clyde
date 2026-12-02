@@ -125,6 +125,12 @@ public class Wrapper extends Model.Implementation
   }
 
   @Override
+  public void stopEmitting ()
+  {
+    _impl.stopEmitting();
+  }
+
+  @Override
   public int getInfluenceFlags ()
   {
     return _impl.getInfluenceFlags();

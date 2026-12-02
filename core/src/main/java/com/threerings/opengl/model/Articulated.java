@@ -545,6 +545,17 @@ public class Articulated extends Model.Implementation
   }
 
   @Override
+  public void stopEmitting ()
+  {
+    for (Model model : _configAttachments) {
+      model.stopEmitting();
+    }
+    for (int ii = 0, nn = _userAttachments.size(); ii < nn; ii++) {
+      _userAttachments.get(ii).stopEmitting();
+    }
+  }
+
+  @Override
   public int getInfluenceFlags ()
   {
     return _influenceFlags;

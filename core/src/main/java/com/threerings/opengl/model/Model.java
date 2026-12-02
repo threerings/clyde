@@ -220,6 +220,14 @@ public class Model extends DynamicScope
     }
 
     /**
+     * Stops this model from emitting anything new (see {@link Model#stopEmitting}).
+     */
+    public void stopEmitting ()
+    {
+      // nothing by default
+    }
+
+    /**
      * Returns a set of flags indicating the types of influences that affect the model.
      */
     public int getInfluenceFlags ()
@@ -884,6 +892,19 @@ public class Model extends DynamicScope
   {
     resetEpoch();
     _impl.reset();
+  }
+
+  /**
+   * Stops this model from emitting anything new (a particle system's particles), letting what
+   * it has already emitted play out, so that it completes once that's gone (see
+   * {@link #hasCompleted}): a trail left behind fades rather than vanishing. Particle systems
+   * honor this, as do the models that hold others (compounds, conditionals, wrappers and
+   * articulated models' attachments); the rest ignore it (a scripted model's actions run on).
+   * Resetting the model starts it emitting again.
+   */
+  public void stopEmitting ()
+  {
+    _impl.stopEmitting();
   }
 
   /**
