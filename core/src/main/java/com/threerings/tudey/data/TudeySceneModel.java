@@ -2657,20 +2657,11 @@ public class TudeySceneModel extends SceneModel
     entry.getRegion(config, _region);
     for (int yy = _region.y, yymax = yy + _region.height; yy < yymax; yy++) {
       for (int xx = _region.x, xxmax = xx + _region.width; xx < xxmax; xx++) {
-        // add to tile coordinate mapping
+        // claim the cell outright, replacing any flags left by a tile that covered it before
+        // (putting 0, the empty value, clears them)
         _tileCoords.put(xx, yy, pair);
-
-        // add the collision flags, if any
-        int flags = entry.getCollisionFlags(config, xx, yy);
-        if (flags != 0) {
-          _collisionFlags.put(xx, yy, flags);
-        }
-
-        // add the direction flags, if any
-        flags = entry.getDirectionFlags(config, xx, yy);
-        if (flags != 0) {
-          _directionFlags.put(xx, yy, flags);
-        }
+        _collisionFlags.put(xx, yy, entry.getCollisionFlags(config, xx, yy));
+        _directionFlags.put(xx, yy, entry.getDirectionFlags(config, xx, yy));
       }
     }
 
@@ -2683,16 +2674,15 @@ public class TudeySceneModel extends SceneModel
    */
   protected void deleteShadow (TileEntry entry)
   {
+    int pair = entry.getLocation().encode();
     entry.getRegion(entry.getConfig(_cfgmgr), _region);
     for (int yy = _region.y, yymax = yy + _region.height; yy < yymax; yy++) {
       for (int xx = _region.x, xxmax = xx + _region.width; xx < xxmax; xx++) {
-        // remove from tile coordinate mapping
+        // leave alone any cell since claimed by another tile: tiles overlap in passing when
+        // an edit is applied or undone (EntryEdit adds, then updates, then removes)
+        if (_tileCoords.get(xx, yy) != pair) continue;
         _tileCoords.remove(xx, yy);
-
-        // remove collision flags
         _collisionFlags.remove(xx, yy);
-
-        // remove direction flags
         _directionFlags.remove(xx, yy);
       }
     }
