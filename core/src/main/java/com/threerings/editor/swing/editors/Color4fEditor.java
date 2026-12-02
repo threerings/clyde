@@ -54,12 +54,17 @@ public class Color4fEditor extends PropertyEditor
   {
     if (_chooser == null) {
       _chooser = new JColorChooser();
+      // the chooser's own alpha slider sets the alpha too, kept in step with the spinner;
+      // without an alpha, the slider would only mislead
+      for (var panel : _chooser.getChooserPanels()) {
+        panel.setColorTransparencySelectionEnabled(hasAlpha());
+      }
       _chooser.getSelectionModel().addChangeListener(this);
       _dialog = JColorChooser.createDialog(
         this, getPropertyLabel(), false, _chooser, null, null);
     }
     Color4f color = (Color4f)_property.get(_object);
-    _chooser.setColor(color.getColor(false));
+    _chooser.setColor(color.getColor(hasAlpha()));
     _dialog.setVisible(true);
   }
 
@@ -67,22 +72,35 @@ public class Color4fEditor extends PropertyEditor
   public void stateChanged (ChangeEvent event)
   {
     Color4f ocolor = (Color4f)_property.get(_object), ncolor;
-    Color awtColor;
-    if (event.getSource() == _spinner) {
-      awtColor = ocolor.getColor(false);
+    boolean fromSpinner = (event.getSource() == _spinner);
+    if (fromSpinner) {
       ncolor = new Color4f(
         ocolor.r, ocolor.g, ocolor.b, ((Number)_spinner.getValue()).floatValue());
 
     } else { // source == _chooser.getSelectionModel()
-      awtColor = _chooser.getColor();
-      ncolor = new Color4f(awtColor);
-      ncolor.a = ocolor.a;
+      // the chooser holds 8 bits a channel: take only those it changed, so the others (and
+      // its echoes of our own changes) keep their exact values
+      Color chosen = _chooser.getColor();
+      ncolor = new Color4f(
+        mergeChannel(ocolor.r, chosen.getRed()),
+        mergeChannel(ocolor.g, chosen.getGreen()),
+        mergeChannel(ocolor.b, chosen.getBlue()),
+        hasAlpha() ? mergeChannel(ocolor.a, chosen.getAlpha()) : ocolor.a);
     }
-    if (!ocolor.equals(ncolor)) {
-      _property.set(_object, ncolor);
-      _button.setBackground(awtColor);
-      fireStateChanged();
+    if (ocolor.equals(ncolor)) {
+      return;
     }
+    _property.set(_object, ncolor);
+    _button.setBackground(ncolor.getColor(false));
+    // keep the other control in step
+    if (fromSpinner) {
+      if (_chooser != null && _chooser.isShowing()) {
+        _chooser.setColor(ncolor.getColor(true));
+      }
+    } else if (hasAlpha()) {
+      _spinner.setValue(ncolor.a);
+    }
+    fireStateChanged();
   }
 
   @Override
@@ -91,12 +109,29 @@ public class Color4fEditor extends PropertyEditor
     Color4f color = (Color4f)_property.get(_object);
     Color awtColor = color.getColor(false);
     _button.setBackground(awtColor);
-    if (_spinner != null) {
+    if (hasAlpha()) {
       _spinner.setValue(color.a);
     }
     if (_chooser != null && _chooser.isShowing()) {
-      _chooser.setColor(awtColor);
+      _chooser.setColor(color.getColor(hasAlpha()));
     }
+  }
+
+  /**
+   * Determines whether the property has an alpha (and so the alpha spinner).
+   */
+  protected boolean hasAlpha ()
+  {
+    return _spinner != null;
+  }
+
+  /**
+   * Returns a channel's value from the chooser's 8-bit one, unless that's just the old value
+   * rounded, when the old value is kept exactly.
+   */
+  protected float mergeChannel (float old, int chosen)
+  {
+    return (Math.round(old * 255f) == chosen) ? old : chosen / 255f;
   }
 
   @Override
