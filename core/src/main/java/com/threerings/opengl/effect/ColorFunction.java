@@ -140,19 +140,22 @@ public abstract class ColorFunction extends DeepObject
   public static class InAndOut extends ColorFunction
   {
     /** The starting and ending color. */
-    @Editable(mode=Editable.INHERIT_STRING)
+    @Editable(mode=Editable.INHERIT_STRING,
+              tip="~The color at the very start and the very end (not a fade from Start to End).")
     public Color4f start = new Color4f(1f, 1f, 1f, 0f);
 
     /** The target color. */
-    @Editable(mode=Editable.INHERIT_STRING)
+    @Editable(mode=Editable.INHERIT_STRING, tip="~The color held in between.")
     public Color4f end = new Color4f(1f, 1f, 1f, 1f);
 
     /** The proportional time to spend blending into the target color. */
-    @Editable(min=0.0, max=1.0, step=0.01)
+    @Editable(min=0.0, max=1.0, step=0.01,
+              tip="~The share of the time, at the start, spent blending from Start to End.")
     public float in = 0.25f;
 
     /** The proportional time to spend blending back to the start color. */
-    @Editable(min=0.0, max=1.0, step=0.01)
+    @Editable(min=0.0, max=1.0, step=0.01,
+              tip="~The share of the time, at the end, spent blending from End back to Start.")
     public float out = 0.25f;
 
     /**
