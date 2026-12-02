@@ -106,6 +106,14 @@ public class Conditional extends Model.Implementation
   }
 
   @Override
+  public void stopEmitting ()
+  {
+    for (Model model : _models) {
+      model.stopEmitting();
+    }
+  }
+
+  @Override
   public int getInfluenceFlags ()
   {
     return _influenceFlags;

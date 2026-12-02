@@ -145,12 +145,20 @@ public abstract class BaseParticleSystem extends Model.Implementation
     {
       // clear the elapsed time and completion flag
       _total = 0f;
-      _completed = false;
+      _completed = _stopped = false;
 
       // reset the counter and counts
       _counter.reset();
       _living.value = 0;
       _preliving = _particles.length;
+    }
+
+    /**
+     * Stops the layer from emitting new particles: it completes once those living die.
+     */
+    public void stopEmitting ()
+    {
+      _stopped = true;
     }
 
     /**
@@ -218,12 +226,13 @@ public abstract class BaseParticleSystem extends Model.Implementation
       }
 
       // check for completion
-      if (_living.value == 0 && _preliving == 0 && !_config.respawnDeadParticles) {
+      if (_living.value == 0 &&
+          (_stopped || (_preliving == 0 && !_config.respawnDeadParticles))) {
         return (_completed = true);
       }
 
       // find out how many particles the counter thinks we should emit
-      int count = _counter.count(elapsed, _config.respawnDeadParticles ?
+      int count = _stopped ? 0 : _counter.count(elapsed, _config.respawnDeadParticles ?
         (_particles.length - _living.value) : _preliving);
 
       // spawn those particles
@@ -430,6 +439,9 @@ public abstract class BaseParticleSystem extends Model.Implementation
     /** Whether or not the layer has completed. */
     protected boolean _completed;
 
+    /** Whether the layer has stopped emitting (see {@link #stopEmitting}). */
+    protected boolean _stopped;
+
     /** Holds the world/world inverse rotation. */
     protected Quaternion _wrot = new Quaternion();
   }
@@ -473,6 +485,14 @@ public abstract class BaseParticleSystem extends Model.Implementation
       layer.reset();
     }
     _warmed = _completed = false;
+  }
+
+  @Override
+  public void stopEmitting ()
+  {
+    for (Layer layer : _layers) {
+      layer.stopEmitting();
+    }
   }
 
   @Override
