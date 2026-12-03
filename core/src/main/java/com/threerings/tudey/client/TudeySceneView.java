@@ -468,7 +468,8 @@ public class TudeySceneView extends DynamicScope
   }
 
   /**
-   * Attempts to merge a static model.
+   * Attempts to merge a static model, with the others in its block that have the same floor
+   * flags (a merged model's sprite has one set).
    *
    * @return a reference to the merged model, or <code>null</code> if the model cannot be merged.
    */
@@ -477,7 +478,7 @@ public class TudeySceneView extends DynamicScope
     Transform3D transform, final int floorFlags)
   {
     int granularity = getMergeGranularity();
-    Coord key = new Coord(x >> granularity, y >> granularity);
+    MergeKey key = new MergeKey(x >> granularity, y >> granularity, floorFlags);
     Sprite sprite = _mergedSprites.get(key);
     Model model;
     if (sprite == null) {
@@ -514,9 +515,6 @@ public class TudeySceneView extends DynamicScope
       _scene.add(model);
 
     } else {
-      if (sprite.getFloorFlags() != floorFlags) {
-        return null;
-      }
       model = sprite.getModel();
       ModelConfig mconfig = model.getConfig();
       MergedStaticConfig impl = (MergedStaticConfig)mconfig.implementation;
@@ -529,16 +527,17 @@ public class TudeySceneView extends DynamicScope
   /**
    * Unmerges a model.
    *
+   * @param floorFlags the floor flags it was merged with (see maybeMerge).
    * @return whether or not the model was found and unmerged.
    */
   public boolean unmerge (
-    int x, int y, ConfigReference<ModelConfig> ref, Transform3D transform)
+    int x, int y, ConfigReference<ModelConfig> ref, Transform3D transform, int floorFlags)
   {
     if (_disposed) {
       return true; // don't bother with the computation if we're being removed
     }
     int granularity = getMergeGranularity();
-    Coord key = new Coord(x >> granularity, y >> granularity);
+    MergeKey key = new MergeKey(x >> granularity, y >> granularity, floorFlags);
     Sprite sprite = _mergedSprites.get(key);
     if (sprite == null) {
       return false;
@@ -1671,6 +1670,13 @@ public class TudeySceneView extends DynamicScope
   }
 
   /**
+   * Identifies a merged model: its block of tiles, and the floor flags of all in it.
+   */
+  protected record MergeKey (int x, int y, int floorFlags)
+  {
+  }
+
+  /**
    * Contains the state at a single update.
    */
   protected static class UpdateRecord
@@ -1829,8 +1835,8 @@ public class TudeySceneView extends DynamicScope
   /** The list of participants in the tick. */
   protected List<TickParticipant> _tickParticipants = Lists.newArrayList();
 
-  /** Sprites for merged static models mapped by coordinates. */
-  protected Map<Coord, Sprite> _mergedSprites = Maps.newHashMap();
+  /** Sprites for merged static models mapped by block and floor flags. */
+  protected Map<MergeKey, Sprite> _mergedSprites = Maps.newHashMap();
 
   /** When set, indicates that we should hold off on updating merged sprites. */
   protected boolean _suppressMergeUpdates;

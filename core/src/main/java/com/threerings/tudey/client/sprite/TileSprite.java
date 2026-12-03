@@ -208,6 +208,7 @@ public class TileSprite extends EntrySprite
         return false;
       }
       _mergeTransform = transform;
+      _mergeFloorFlags = _config.floorFlags;
       return true;
     }
 
@@ -221,7 +222,8 @@ public class TileSprite extends EntrySprite
       }
       TileSprite parent = (TileSprite)_parentScope;
       Coord location = parent._entry.getLocation();
-      if (!parent._view.unmerge(location.x, location.y, _config.model, _mergeTransform)) {
+      if (!parent._view.unmerge(
+          location.x, location.y, _config.model, _mergeTransform, _mergeFloorFlags)) {
         log.warning("Failed to unmerge static model.", "entry", parent._entry);
       }
       _mergeTransform = null;
@@ -241,8 +243,9 @@ public class TileSprite extends EntrySprite
     /** The tile footprint. */
     protected RectangleElement _footprint;
 
-    /** The transform under which we merged, if any. */
+    /** The transform and floor flags under which we merged, if any. */
     protected Transform3D _mergeTransform;
+    protected int _mergeFloorFlags;
 
     /** The scene to which we add our model. */
     @Bound
