@@ -152,6 +152,7 @@ public abstract class BaseParticleSystem extends Model.Implementation
       _living.value = 0;
       _preliving = _particles.length;
       _emitterPlaced = false;
+      _sinceMoved = _realSinceMoved = 0f;
     }
 
     /**
@@ -344,26 +345,38 @@ public abstract class BaseParticleSystem extends Model.Implementation
     }
 
     /**
-     * Measures the emitter's velocity in world space since the last tick, for
-     * inheritEmitterVelocity. There's none on the first tick, and a jump faster than
-     * MAX_EMITTER_SPEED (a teleport) counts as none.
-     * TODO: a system ticked only when visible measures its whole move since it was last seen
-     * over one frame, so a short gap under the jump limit makes one frame's particles too fast.
+     * Measures the emitter's velocity in world space, for inheritEmitterVelocity, from move to
+     * move, since an emitter may be moved less often than it's ticked; between moves it keeps
+     * its last velocity until still for MAX_EMITTER_STILL. There's none on its first move or
+     * on one from rest, and a move faster than MAX_EMITTER_SPEED (a teleport) counts as none.
+     * TODO: a system ticked only when visible doesn't count the time it was unseen, so a short
+     * gap under the jump limit makes the move after it look too fast.
      *
      * @param realElapsed the elapsed time in seconds.
      * @param elapsed the same, scaled by the layer's time scale: the time its particles move in.
      */
     protected void updateEmitterVelocity (float realElapsed, float elapsed)
     {
-      _worldTransform.extractTranslation(_vector).subtract(_emitterAt, _emitterVelocity);
-      _emitterAt.set(_vector);
-      float limit = MAX_EMITTER_SPEED * realElapsed;
-      if (!_emitterPlaced || elapsed <= 0f || _emitterVelocity.lengthSquared() > limit * limit) {
+      _sinceMoved += elapsed;
+      _realSinceMoved += realElapsed;
+      _worldTransform.extractTranslation(_vector);
+      if (_emitterPlaced && _vector.equals(_emitterAt)) {
+        if (_realSinceMoved > MAX_EMITTER_STILL) {
+          _emitterVelocity.set(Vector3f.ZERO);
+        }
+        return;
+      }
+      _vector.subtract(_emitterAt, _emitterVelocity);
+      float limit = MAX_EMITTER_SPEED * _realSinceMoved;
+      if (!_emitterPlaced || _realSinceMoved > MAX_EMITTER_STILL || _sinceMoved <= 0f ||
+          _emitterVelocity.lengthSquared() > limit * limit) {
         _emitterVelocity.set(Vector3f.ZERO);
       } else {
-        _emitterVelocity.multLocal(1f / elapsed);
+        _emitterVelocity.multLocal(1f / _sinceMoved);
       }
+      _emitterAt.set(_vector);
       _emitterPlaced = true;
+      _sinceMoved = _realSinceMoved = 0f;
     }
 
     /**
@@ -478,13 +491,19 @@ public abstract class BaseParticleSystem extends Model.Implementation
     /** Holds the world/world inverse rotation. */
     protected Quaternion _wrot = new Quaternion();
 
-    /** The emitter's world position as of the last tick (see updateEmitterVelocity). */
+    /** The emitter's world position as of its last move (see updateEmitterVelocity). */
     protected Vector3f _emitterAt = new Vector3f();
 
     /** Whether we've measured the emitter's position since the last reset. */
     protected boolean _emitterPlaced;
 
-    /** The emitter's world velocity over the last tick. */
+    /** Time since the emitter last moved, in the layer's scaled time. */
+    protected float _sinceMoved;
+
+    /** The same, unscaled. */
+    protected float _realSinceMoved;
+
+    /** The emitter's world velocity over its last move. */
     protected Vector3f _emitterVelocity = new Vector3f();
   }
 
@@ -820,4 +839,9 @@ public abstract class BaseParticleSystem extends Model.Implementation
   /** The fastest an emitter can move, in units a second, for its particles to inherit its
    * velocity: faster is taken to be a jump. */
   protected static final float MAX_EMITTER_SPEED = 100f;
+
+  /** How long, in seconds, an emitter can go unmoved and still be taken to be moving: longer
+   * than the slowest rate a game moves its emitters at (a 10 Hz update is 0.1 s), or their
+   * velocity flickers to zero between moves. */
+  protected static final float MAX_EMITTER_STILL = 0.25f;
 }
