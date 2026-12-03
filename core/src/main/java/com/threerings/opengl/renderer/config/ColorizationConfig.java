@@ -53,7 +53,7 @@ import static com.threerings.opengl.Log.log;
   ColorizationConfig.Normal.class, ColorizationConfig.TransNormal.class,
   ColorizationConfig.LumaTint.class,
   ColorizationConfig.CustomOffsets.class, ColorizationConfig.FullyCustom.class,
-  ColorizationConfig.Translated.class
+  ColorizationConfig.Translated.class, ColorizationConfig.MultiplyX2.class
 })
 public abstract class ColorizationConfig extends DeepObject
   implements Exportable, Streamable
@@ -202,6 +202,32 @@ public abstract class ColorizationConfig extends DeepObject
       norm.colorization = tn.colorization;
       this.clazz = tn.clazz;
       this.source = norm;
+    }
+  }
+
+  /**
+   * Doubles the output of another colorization, so that a 2D image (an icon) can match a model
+   * whose material uses the "Multiply x2" pass mode (texture combine with an RGB scale of two).
+   * Selects exactly the pixels the source does; only those are doubled.
+   */
+  public static class MultiplyX2 extends ColorizationConfig
+    implements PreparedEditable
+  {
+    /** The colorization whose result is doubled. */
+    @Editable
+    public ColorizationConfig source;
+
+    @Override
+    public Colorization getColorization (ColorPository colorpos)
+    {
+      Colorization src = (source == null) ? null : source.getColorization(colorpos);
+      return (src == null) ? null : new MultiplyX2Colorization(src);
+    }
+
+    // from PreparedEditable
+    public void prepareInstanceToEdit ()
+    {
+      if (source == null) source = new ColorizationConfig.Normal();
     }
   }
 
@@ -411,6 +437,52 @@ public abstract class ColorizationConfig extends DeepObject
     /** Target (RGB) at the pivot, the shadow and highlight tint RGBs, and the lightness pivot. */
     protected int _tr, _tg, _tb, _sr, _sg, _sb, _hr, _hg, _hb;
     protected float _rootL;
+  }
+
+  /**
+   * Matches like its source, then doubles each RGB channel of the result, clamped, the same as
+   * the GPU's texture combine with {@code rgbScale=TWO}.
+   */
+  public static class MultiplyX2Colorization extends Colorization
+  {
+    public MultiplyX2Colorization (Colorization source)
+    {
+      super(source.colorizationId, source.rootColor, source.range, source.offsets);
+      _source = source;
+    }
+
+    @Override
+    public boolean matches (float[] hsv, int[] fhsv)
+    {
+      return _source.matches(hsv, fhsv);
+    }
+
+    @Override
+    public int recolorColor (float[] hsv)
+    {
+      int rgb = _source.recolorColor(hsv);
+      int r = Math.min(255, ((rgb >> 16) & 0xFF) << 1);
+      int g = Math.min(255, ((rgb >> 8) & 0xFF) << 1);
+      int b = Math.min(255, (rgb & 0xFF) << 1);
+      return (rgb & 0xFF000000) | (r << 16) | (g << 8) | b;
+    }
+
+    @Override
+    public int hashCode ()
+    {
+      return Integer.rotateLeft(_source.hashCode(), 1);
+    }
+
+    @Override
+    public boolean equals (Object other)
+    {
+      // the base equals compares only colorizationId, which we share with our source: we must
+      // never collide with it as an image-cache key
+      return other instanceof MultiplyX2Colorization o && _source.equals(o._source);
+    }
+
+    /** The colorization whose result we double. */
+    protected final Colorization _source;
   }
 
   /**
