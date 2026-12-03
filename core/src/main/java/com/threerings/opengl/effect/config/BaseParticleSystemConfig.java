@@ -124,6 +124,11 @@ public abstract class BaseParticleSystemConfig extends ModelConfig.Implementatio
     @Editable(category="emission")
     public boolean rotateVelocitiesWithEmitter = true;
 
+    /** How much of the emitter's velocity new particles inherit (0 to 1). Ignored when
+     * particles move with the emitter. */
+    @Editable(category="emission", min=0.0, max=1.0, step=0.01)
+    public float inheritEmitterVelocity;
+
     /** Controls the number of particles emitted at each frame. */
     @Editable(category="flow")
     public CounterConfig counter = new CounterConfig.Unlimited();

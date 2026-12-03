@@ -151,6 +151,7 @@ public abstract class BaseParticleSystem extends Model.Implementation
       _counter.reset();
       _living.value = 0;
       _preliving = _particles.length;
+      _emitterPlaced = false;
     }
 
     /**
@@ -173,11 +174,16 @@ public abstract class BaseParticleSystem extends Model.Implementation
       } else if ((_total += elapsed) <= _config.startTime) {
         return false;
       }
+      float realElapsed = elapsed;
       elapsed *= _config.timeScale;
 
       // update the world transform and its inverse
       _parentWorldTransform.compose(_config.transform, _worldTransform).invert(
         _worldTransformInv);
+      boolean inherit = _config.inheritEmitterVelocity > 0f && !_config.moveParticlesWithEmitter;
+      if (inherit) {
+        updateEmitterVelocity(realElapsed, elapsed);
+      }
 
       // tick the influences
       for (Influence influence : _influences) {
@@ -243,6 +249,10 @@ public abstract class BaseParticleSystem extends Model.Implementation
         vectorToLayer(
           _shooter.shoot(particle).multLocal(_config.speed.getValue()),
           _config.rotateVelocitiesWithEmitter);
+        if (inherit) {
+          // the layer is in world space, as is the emitter's velocity
+          particle.getVelocity().addScaledLocal(_emitterVelocity, _config.inheritEmitterVelocity);
+        }
         _config.angularVelocity.getValue(particle.getAngularVelocity());
         if (_config.shouldRotateOrientations()) {
           boolean emitter = _config.rotateOrientationsWithEmitter;
@@ -331,6 +341,29 @@ public abstract class BaseParticleSystem extends Model.Implementation
     public String getScopeName ()
     {
       return "layer";
+    }
+
+    /**
+     * Measures the emitter's velocity in world space since the last tick, for
+     * inheritEmitterVelocity. There's none on the first tick, and a jump faster than
+     * MAX_EMITTER_SPEED (a teleport) counts as none.
+     * TODO: a system ticked only when visible measures its whole move since it was last seen
+     * over one frame, so a short gap under the jump limit makes one frame's particles too fast.
+     *
+     * @param realElapsed the elapsed time in seconds.
+     * @param elapsed the same, scaled by the layer's time scale: the time its particles move in.
+     */
+    protected void updateEmitterVelocity (float realElapsed, float elapsed)
+    {
+      _worldTransform.extractTranslation(_vector).subtract(_emitterAt, _emitterVelocity);
+      _emitterAt.set(_vector);
+      float limit = MAX_EMITTER_SPEED * realElapsed;
+      if (!_emitterPlaced || elapsed <= 0f || _emitterVelocity.lengthSquared() > limit * limit) {
+        _emitterVelocity.set(Vector3f.ZERO);
+      } else {
+        _emitterVelocity.multLocal(1f / elapsed);
+      }
+      _emitterPlaced = true;
     }
 
     /**
@@ -444,6 +477,15 @@ public abstract class BaseParticleSystem extends Model.Implementation
 
     /** Holds the world/world inverse rotation. */
     protected Quaternion _wrot = new Quaternion();
+
+    /** The emitter's world position as of the last tick (see updateEmitterVelocity). */
+    protected Vector3f _emitterAt = new Vector3f();
+
+    /** Whether we've measured the emitter's position since the last reset. */
+    protected boolean _emitterPlaced;
+
+    /** The emitter's world velocity over the last tick. */
+    protected Vector3f _emitterVelocity = new Vector3f();
   }
 
   /**
@@ -774,4 +816,8 @@ public abstract class BaseParticleSystem extends Model.Implementation
 
   /** Working vector. */
   protected static Vector3f _vector = new Vector3f();
+
+  /** The fastest an emitter can move, in units a second, for its particles to inherit its
+   * velocity: faster is taken to be a jump. */
+  protected static final float MAX_EMITTER_SPEED = 100f;
 }
