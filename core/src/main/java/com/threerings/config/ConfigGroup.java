@@ -35,12 +35,14 @@ import java.lang.reflect.Array;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.zip.CRC32C;
 import java.util.zip.CheckedInputStream;
@@ -326,6 +328,14 @@ public class ConfigGroup<T extends ManagedConfig>
   public Iterable<ManagedConfig> getRawConfigs ()
   {
     return _configsByName.values();
+  }
+
+  /**
+   * Returns a <em>view</em> of the names of all registered configurations.
+   */
+  public Set<String> getConfigNames ()
+  {
+    return Collections.unmodifiableSet(_configsByName.keySet());
   }
 
   /**
