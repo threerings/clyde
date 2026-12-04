@@ -115,7 +115,7 @@ public class Label extends TextComponent
   /**
    * Sets the orientation of this label with respect to its icon. If the
    * horizontal (the default) the text is displayed to the right of the icon,
-   * if vertical the text is displayed below it.
+   * if vertical the text is displayed below it, if {@link #ICON_AFTER_TEXT} to its left.
    */
   public void setOrientation (int orient)
   {

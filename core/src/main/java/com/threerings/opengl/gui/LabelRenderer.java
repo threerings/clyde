@@ -132,7 +132,8 @@ public class LabelRenderer
 
   /**
    * Sets the orientation of this label with respect to its icon. If the horizontal (the default)
-   * the text is displayed to the right of the icon, if vertical the text is displayed below it.
+   * the text is displayed to the right of the icon, if vertical the text is displayed below it,
+   * if {@link #ICON_AFTER_TEXT} to its left.
    */
   public void setOrientation (int orient)
   {
@@ -215,6 +216,18 @@ public class LabelRenderer
       if (config.glyphs != null) {
         _tx = getXOffset(insets, contWidth, size.width) + xoff;
         _ty = getYOffset(insets, contHeight, config.glyphs.getHeight(_textRotation));
+      }
+      break;
+
+    case ICON_AFTER_TEXT:
+      if (config.glyphs != null) {
+        _tx = getXOffset(insets, contWidth, size.width);
+        _ty = getYOffset(insets, contHeight, config.glyphs.getHeight(_textRotation));
+        xoff = (config.glyphs.getWidth(_textRotation) + _gap);
+      }
+      if (_icon != null) {
+        _ix = getXOffset(insets, contWidth, size.width) + xoff;
+        _iy = getYOffset(insets, contHeight, _icon.getHeight());
       }
       break;
 
@@ -306,6 +319,8 @@ public class LabelRenderer
     }
 
     if (_fit == Label.Fit.SCALE) {
+      // TODO: fit to the width less any icon beside the text; as is, text plus icon wider than
+      // the label overflows it rather than shrinking
       _config.glyphs.render(renderer, 0, 0,
         getWidth(width, height, _textRotation),
         getHeight(width, height, _textRotation),
@@ -345,6 +360,7 @@ public class LabelRenderer
     switch (_orient) {
     default:
     case HORIZONTAL:
+    case ICON_AFTER_TEXT:
       width = iwidth + gap + twidth;
       height = Math.max(iheight, theight);
       break;
@@ -394,7 +410,7 @@ public class LabelRenderer
     if (_value != null && _icon != null) {
       // account for the space taken up by the icon
       if ((_textRotation & 0x01) == 0) {
-        if (_orient == HORIZONTAL) {
+        if (_orient == HORIZONTAL || _orient == ICON_AFTER_TEXT) {
           twidth -= _gap;
           twidth -= _icon.getWidth();
         }

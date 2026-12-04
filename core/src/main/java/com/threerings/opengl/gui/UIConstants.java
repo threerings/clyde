@@ -54,6 +54,9 @@ public interface UIConstants
   /** A special orientation constant for labels. */
   public static final int OVERLAPPING = 2;
 
+  /** A special orientation constant for labels: horizontal, with the icon after the text. */
+  public static final int ICON_AFTER_TEXT = 3;
+
   /** A code for text with no effects.*/
   public static final int NORMAL = 0;
 
