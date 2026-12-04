@@ -145,7 +145,7 @@ public abstract class ActionConfig extends DeepObject
         ScopeUtil.resolve(scope, "worldTransform", new Transform3D()) :
         node.getWorldTransform();
       final Function getSpeedModifier = modifyAnimSpeed ?
-        ScopeUtil.resolve(scope, "getSpeedModifier", Function.NULL) :
+        ScopeUtil.resolve(scope, "getSpeedModifier", (Function)null) :
         null;
       return new Executor() {
         public void execute () {
