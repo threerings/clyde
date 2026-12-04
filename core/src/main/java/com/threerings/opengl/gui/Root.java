@@ -29,6 +29,7 @@ import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
+import java.awt.image.BufferedImage;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -509,6 +510,19 @@ public abstract class Root extends SimpleOverlay
   }
 
   /**
+   * Sets whether the cursor is hidden. The mouse keeps working; only the cursor's image is blanked,
+   * so this doesn't disturb the cursor input mode (e.g. capture in fullscreen).
+   */
+  public void setCursorHidden (boolean hidden)
+  {
+    if (_cursorHidden == hidden) {
+      return;
+    }
+    _cursorHidden = hidden;
+    updateCursor(isDragging() ? null : _cursor);
+  }
+
+  /**
    * Sets the mouse position, in scaled coordinates.
    */
   public void setMousePosition (int x, int y)
@@ -781,9 +795,25 @@ public abstract class Root extends SimpleOverlay
   }
 
   /**
-   * Updates the cursor.
+   * Updates the cursor, or the default cursor if <code>null</code>, unless the cursor is hidden.
    */
-  protected abstract void updateCursor (Cursor cursor);
+  protected void updateCursor (Cursor cursor)
+  {
+    if (_cursorHidden) {
+      if (_blankCursor == null) {
+        _blankCursor = new Cursor(new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB), 0, 0);
+      }
+      cursor = _blankCursor;
+    } else if (cursor == null) {
+      cursor = getDefaultCursor();
+    }
+    showCursor(cursor);
+  }
+
+  /**
+   * Displays the given cursor, or the operating system default if <code>null</code>.
+   */
+  protected abstract void showCursor (Cursor cursor);
 
   /**
    * Returns a reference to the default cursor, or <code>null</code> to use the operating system
@@ -1316,6 +1346,12 @@ public abstract class Root extends SimpleOverlay
 
   /** The cursor being displayed. */
   protected Cursor _cursor;
+
+  /** Whether the cursor is hidden. */
+  protected boolean _cursorHidden;
+
+  /** A transparent cursor, created when first hidden. */
+  protected Cursor _blankCursor;
 
   /** A global consumer for focus events. */
   protected Consumer<FocusEvent> _focusConsumer = FunctionUtil.getNoopConsumer();
