@@ -35,6 +35,7 @@ import com.threerings.expr.BooleanExpression;
 import com.threerings.expr.Executor;
 import com.threerings.expr.Function;
 import com.threerings.expr.MutableBoolean;
+import com.threerings.expr.MutableInteger;
 import com.threerings.expr.Scope;
 import com.threerings.expr.Updater;
 import com.threerings.expr.util.ScopeUtil;
@@ -153,9 +154,19 @@ public abstract class ActionConfig extends DeepObject
           final Scene.Transient spawned = (Scene.Transient)spawnTransient.call(
             model, _world);
           if ((moveWithOrigin || getSpeedModifier != null) && spawned != null) {
+            // resolved here, not in createExecutor: executors built during a pooled Transient's
+            // construction can't see its fields yet
+            final MutableInteger recycleCount = ScopeUtil.resolve(
+              scope, "recycleCount", (MutableInteger)null);
+            final int count = (recycleCount == null) ? 0 : recycleCount.value;
             // install an updater to update the transform
             spawned.setUpdater(new Updater() {
               public void update () {
+                // owner was recycled; its transform belongs to another spawn now
+                if (recycleCount != null && recycleCount.value != count) {
+                  spawned.setUpdater(null);
+                  return;
+                }
                 if (moveWithOrigin) {
                   parent.compose(transform, _world);
                   ArticulatedConfig.ensureRigidOrUniform(_world);

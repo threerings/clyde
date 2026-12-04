@@ -39,6 +39,7 @@ import com.google.common.collect.Maps;
 
 import com.threerings.config.ConfigReference;
 import com.threerings.expr.DynamicScope;
+import com.threerings.expr.MutableInteger;
 import com.threerings.expr.Scoped;
 import com.threerings.expr.Updater;
 import com.threerings.math.Box;
@@ -97,6 +98,10 @@ public abstract class Scene extends DynamicScope
 
     /** The updater to call before each tick. */
     protected Updater _updater;
+
+    /** Incremented each time this model is returned to the pool. */
+    @Scoped
+    protected MutableInteger _recycleCount = new MutableInteger();
   }
 
   /**
@@ -185,6 +190,7 @@ public abstract class Scene extends DynamicScope
   {
     // clear out the model's updater, if any
     model.setUpdater(null);
+    model._recycleCount.value++;
 
     ConfigReference<?> ref = (ConfigReference<?>)model.getUserObject();
     ArrayList<SoftReference<Transient>> list = _transientPool.get(ref);
