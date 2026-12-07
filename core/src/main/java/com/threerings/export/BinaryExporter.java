@@ -25,6 +25,7 @@
 
 package com.threerings.export;
 
+import java.io.BufferedOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -136,9 +137,11 @@ public class BinaryExporter extends Exporter
       _out.writeShort(VERSION);
       _out.writeShort(_compress ? COMPRESSED_FORMAT_FLAG : 0x0);
 
-      // everything thereafter will be compressed if so requested
+      // everything thereafter will be compressed if so requested; buffered, else
+      // DataOutputStream's primitive writes become a native deflate call per byte
       if (_compress) {
-        _out = new DataOutputStream(_defout = new DeflaterOutputStream(_base));
+        _out = new DataOutputStream(
+          new BufferedOutputStream(_defout = new DeflaterOutputStream(_base)));
       }
 
       // initialize mapping
@@ -234,6 +237,7 @@ public class BinaryExporter extends Exporter
   {
     // finish up the deflation, provided we ever started
     if (_defout != null) {
+      _out.flush(); // drain our buffer into the deflater
       _defout.finish();
     }
   }

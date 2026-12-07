@@ -25,6 +25,7 @@
 
 package com.threerings.export;
 
+import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -131,8 +132,9 @@ public class BinaryImporter extends Importer
       short flags = _in.readShort();
       boolean compressed = (flags & BinaryExporter.COMPRESSED_FORMAT_FLAG) != 0;
 
-      // the rest of the stream may be compressed
-      if (compressed) _in = new DataInputStream(createInflaterStream());
+      // the rest of the stream may be compressed; buffered, else DataInputStream's
+      // primitive reads become a native inflate call per byte
+      if (compressed) _in = new DataInputStream(new BufferedInputStream(createInflaterStream()));
 
       _objectIdReader = _idReaderSupplier.get();
       _classIdReader = _idReaderSupplier.get();
