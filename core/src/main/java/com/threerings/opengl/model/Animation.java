@@ -216,6 +216,53 @@ public class Animation extends SimpleScope
       }
     }
 
+    /**
+     * Positions the next executor after any actions scheduled before the specified position,
+     * which is in the subclass's units (frames or seconds).
+     */
+    protected void skipActions (float position)
+    {
+      for (_eidx = 0; _eidx < _executors.length && _executors[_eidx].frame < position; _eidx++);
+    }
+
+    /**
+     * Executes all actions scheduled before the specified position, which is in the
+     * subclass's units (frames or seconds).
+     */
+    protected void executeActions (float position)
+    {
+      // this method is code-weirded to be fast in the common case
+      if (_eidx >= _executors.length) {
+        return;
+      }
+      if (_executors[_eidx].frame < position) {
+        boolean execute = actionsVisible();
+        do {
+          if (execute) {
+            _executors[_eidx].executor.execute();
+          }
+          _eidx++;
+        } while (_eidx < _executors.length && _executors[_eidx].frame < position);
+      }
+    }
+
+    /**
+     * Should actions be visible?
+     */
+    protected boolean actionsVisible ()
+    {
+      for (Scope scope = getParentScope(); scope != null; scope = scope.getParentScope()) {
+        if (scope instanceof Model model) {
+          // a visible model doesn't mean that the parents are also visible, so we
+          // only know for sure if it's invisible.
+          if (!model.isVisible()) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
     /** The application context. */
     protected GlContext _ctx;
 
@@ -230,6 +277,12 @@ public class Animation extends SimpleScope
 
     /** The weight's current rate of change. */
     protected float _weightRate;
+
+    /** Executors for timeline actions, in order. Only subclasses with actions set this. */
+    protected FrameExecutor[] _executors;
+
+    /** The index of the next executor. */
+    protected int _eidx;
   }
 
   /**
@@ -313,7 +366,7 @@ public class Animation extends SimpleScope
       // initialize frame counter
       int offset = Math.round(_config.offset.getValue() * getFrameRate());
       _fidx = Math.max(0, offset) % _transforms.length;
-      for (_eidx = 0; _eidx < _executors.length && _executors[_eidx].frame < _fidx; _eidx++);
+      skipActions(_fidx);
       _accum = 0f;
       _completed = false;
 
@@ -385,7 +438,7 @@ public class Animation extends SimpleScope
 //                    "elapsed", elapsed, "frames", frames);
         _fidx = 0;
       }
-      executeActions();
+      executeActions(_fidx + _accum);
 
       // check for loop or completion
       int fcount = _transforms.length;
@@ -393,7 +446,7 @@ public class Animation extends SimpleScope
         if (_fidx >= fcount) {
           _fidx %= fcount;
           _eidx = 0;
-          executeActions();
+          executeActions(_fidx + _accum);
         }
       } else if (_fidx >= fcount - 1) {
         _fidx = fcount - 1;
@@ -484,57 +537,6 @@ public class Animation extends SimpleScope
       return _config.getScaledRate() * ((Animation)_parentScope).getSpeed();
     }
 
-    /**
-     * Executes all actions scheduled before or at the current frame.
-     */
-    protected void executeActions ()
-    {
-      // this method is code-weirded to be fast in the common case
-      if (_eidx >= _executors.length) {
-        return;
-      }
-      float frame = _fidx + _accum;
-      if (_executors[_eidx].frame < frame) {
-        boolean execute = actionsVisible();
-        do {
-          if (execute) {
-            _executors[_eidx].executor.execute();
-          }
-          _eidx++;
-        } while (_eidx < _executors.length && _executors[_eidx].frame < frame);
-      }
-    }
-
-//        /**
-//         * Executes all actions scheduled before or at the current frame.
-//         */
-//        protected void executeActions ()
-//        {
-//            float frame = _fidx + _accum;
-//            for (; _eidx < _executors.length && _executors[_eidx].frame < frame; _eidx++) {
-//                if (actionsVisible()) {
-//                    _executors[_eidx].executor.execute();
-//                }
-//            }
-//        }
-
-    /**
-     * Should actions be visible?
-     */
-    protected boolean actionsVisible ()
-    {
-      for (Scope scope = getParentScope(); scope != null; scope = scope.getParentScope()) {
-        if (scope instanceof Model model) {
-          // a visible model doesn't mean that the parents are also visible, so we
-          // only know for sure if it's invisible.
-          if (!model.isVisible()) {
-            return false;
-          }
-        }
-      }
-      return true;
-    }
-
     /** The implementation configuration. */
     protected AnimationConfig.Imported _config;
 
@@ -546,9 +548,6 @@ public class Animation extends SimpleScope
 
     /** A snapshot of the original transforms of the targets, for transitioning. */
     protected Transform3D[] _snapshot;
-
-    /** Executors for frame actions. */
-    protected FrameExecutor[] _executors;
 
     /** Whether we are currently transitioning into the first frame. */
     protected boolean _transitioning;
@@ -564,9 +563,6 @@ public class Animation extends SimpleScope
 
     /** The progress towards the next frame. */
     protected float _accum;
-
-    /** The index of the next executor. */
-    protected int _eidx;
 
     /** Set when the animation has completed. */
     protected boolean _completed;
@@ -596,6 +592,14 @@ public class Animation extends SimpleScope
     {
       super.setConfig(_config = config);
       updateFromConfig();
+
+      // create the executors
+      _executors = new FrameExecutor[config.actions.length];
+      for (int ii = 0; ii < _executors.length; ii++) {
+        AnimationConfig.TimeAction action = config.actions[ii];
+        _executors[ii] = new FrameExecutor(
+          action.time, action.action.createExecutor(_ctx, this));
+      }
     }
 
     @Override
@@ -619,6 +623,7 @@ public class Animation extends SimpleScope
       if (_counting = (_config.duration > 0f && _config.blendOut > 0f)) {
         _countdown = _config.duration - _accum - _config.blendOut;
       }
+      skipActions(_accum);
 
       // set the offset epoch
       resetEpoch();
@@ -647,6 +652,7 @@ public class Animation extends SimpleScope
         return false;
       }
       _accum += elapsed;
+      executeActions(_accum);
 
       // check for completion
       if (_config.duration > 0f && _accum >= _config.duration) {
@@ -1405,11 +1411,11 @@ public class Animation extends SimpleScope
   }
 
   /**
-   * Contains an executor to activate at a specific frame.
+   * Contains an executor to activate at a specific frame (or time, for procedural animations).
    */
   protected static class FrameExecutor
   {
-    /** The frame at which to execute the action. */
+    /** The frame (or time in seconds, for procedural animations) at which to execute. */
     public float frame;
 
     /** The action executor. */

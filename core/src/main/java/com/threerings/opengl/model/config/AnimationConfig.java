@@ -363,10 +363,17 @@ public class AnimationConfig extends ParameterizedConfig
     @Editable(tip="~The list of target transforms.")
     public TargetTransform[] transforms = new TargetTransform[0];
 
+    /** Actions to perform at specific times within the animation. */
+    @Editable(tip="~Actions to perform at specific times (in seconds) within the animation. " +
+                  "List them in time order.")
+    public TimeAction[] actions = new TimeAction[0];
+
     @Override
     public void preload (GlContext ctx)
     {
-      // Do Nothing
+      for (TimeAction action : actions) {
+        action.action.preload(ctx);
+      }
     }
 
     @Override
@@ -492,6 +499,21 @@ public class AnimationConfig extends ParameterizedConfig
     /** The frame at which to perform the action. */
     @Editable(min=0, step=0.01)
     public float frame;
+
+    /** The action to perform. */
+    @Editable
+    public ActionConfig action = new ActionConfig.CallFunction();
+  }
+
+  /**
+   * An action to perform at a specific time (in seconds) in a procedural animation.
+   */
+  public static class TimeAction extends DeepObject
+    implements Exportable
+  {
+    /** The time at which to perform the action. */
+    @Editable(min=0, step=0.01)
+    public float time;
 
     /** The action to perform. */
     @Editable
