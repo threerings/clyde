@@ -176,11 +176,11 @@ public class AnimationConfig extends ParameterizedConfig
 
     /** Actions to perform at specific times within the animation. */
     @Editable(weight=2, tip="~Actions to perform at specific times within the animation.")
-    public FrameAction[] actions = new FrameAction[0];
+    public FrameAction[] actions = FrameAction.EMPTY_ARRAY;
 
     /** A set of targets that will be modified. */
     @Editable(tip="~A set of targets that will be modified.")
-    public TargetModifier[] modifiers = new TargetModifier[0];
+    public TargetModifier[] modifiers = TargetModifier.EMPTY_ARRAY;
 
     /** The base animation frame rate. */
     public float rate;
@@ -361,12 +361,12 @@ public class AnimationConfig extends ParameterizedConfig
 
     /** The list of target transforms. */
     @Editable(tip="~The list of target transforms.")
-    public TargetTransform[] transforms = new TargetTransform[0];
+    public TargetTransform[] transforms = TargetTransform.EMPTY_ARRAY;
 
     /** Actions to perform at specific times within the animation. */
     @Editable(tip="~Actions to perform at specific times (in seconds) within the animation. " +
                   "List them in time order.")
-    public TimeAction[] actions = new TimeAction[0];
+    public TimeAction[] actions = TimeAction.EMPTY_ARRAY;
 
     @Override
     public void preload (GlContext ctx)
@@ -408,7 +408,7 @@ public class AnimationConfig extends ParameterizedConfig
 
     /** The component animations. */
     @Editable(tip="~The component animations.")
-    public ComponentAnimation[] animations = new ComponentAnimation[0];
+    public ComponentAnimation[] animations = ComponentAnimation.EMPTY_ARRAY;
 
     @Override
     public Animation.Implementation getAnimationImplementation (
@@ -440,7 +440,7 @@ public class AnimationConfig extends ParameterizedConfig
   {
     /** The component animations. */
     @Editable(tip="~The component animations.")
-    public WeightedComponentAnimation[] animations = new WeightedComponentAnimation[0];
+    public WeightedComponentAnimation[] animations = WeightedComponentAnimation.EMPTY_ARRAY;
 
     @Override
     public Animation.Implementation getAnimationImplementation (
@@ -496,6 +496,9 @@ public class AnimationConfig extends ParameterizedConfig
   public static class FrameAction extends DeepObject
     implements Exportable
   {
+    /** An empty, immutable, sharable array. */
+    public static final FrameAction[] EMPTY_ARRAY = new FrameAction[0];
+
     /** The frame at which to perform the action. */
     @Editable(min=0, step=0.01)
     public float frame;
@@ -511,6 +514,9 @@ public class AnimationConfig extends ParameterizedConfig
   public static class TimeAction extends DeepObject
     implements Exportable
   {
+    /** An empty, immutable, sharable array. */
+    public static final TimeAction[] EMPTY_ARRAY = new TimeAction[0];
+
     /** The time at which to perform the action. */
     @Editable(min=0, step=0.01)
     public float time;
@@ -526,6 +532,9 @@ public class AnimationConfig extends ParameterizedConfig
   public static class TargetTransform extends DeepObject
     implements Exportable
   {
+    /** An empty, immutable, sharable array. */
+    public static final TargetTransform[] EMPTY_ARRAY = new TargetTransform[0];
+
     /** The nodes to affect. */
     @Editable
     public String[] targets = ArrayUtil.EMPTY_STRING;
@@ -541,6 +550,9 @@ public class AnimationConfig extends ParameterizedConfig
   public static class ComponentAnimation extends DeepObject
     implements Exportable
   {
+    /** An empty, immutable, sharable array. */
+    public static final ComponentAnimation[] EMPTY_ARRAY = new ComponentAnimation[0];
+
     /** The speed of the animation. */
     @Editable(min=0, step=0.01, hgroup="nums")
     public float speed = 1f;
@@ -555,6 +567,10 @@ public class AnimationConfig extends ParameterizedConfig
    */
   public static class WeightedComponentAnimation extends ComponentAnimation
   {
+    /** An empty, immutable, sharable array. */
+    public static final WeightedComponentAnimation[] EMPTY_ARRAY =
+        new WeightedComponentAnimation[0];
+
     /** The weight of this animation. */
     @Editable(min=0, step=0.01, hgroup="nums", weight=-1)
     public float weight = 1f;
@@ -566,6 +582,9 @@ public class AnimationConfig extends ParameterizedConfig
   public static class TargetModifier extends DeepObject
     implements Exportable
   {
+    /** An empty, immutable, sharable array. */
+    public static final TargetModifier[] EMPTY_ARRAY = new TargetModifier[0];
+
     /** The target name. */
     @Editable
     public String target = "";
