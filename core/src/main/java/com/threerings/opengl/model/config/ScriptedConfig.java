@@ -47,6 +47,9 @@ public class ScriptedConfig extends ModelConfig.Implementation
   public static class TimeAction extends DeepObject
     implements Exportable
   {
+    /** An empty, immutable, sharable array. */
+    public static final TimeAction[] EMPTY_ARRAY = new TimeAction[0];
+
     /** The time at which to perform the action. */
     @Editable(min=0, step=0.01)
     public float time;
@@ -78,7 +81,7 @@ public class ScriptedConfig extends ModelConfig.Implementation
 
   /** The actions to perform. */
   @Editable
-  public TimeAction[] actions = new TimeAction[0];
+  public TimeAction[] actions = TimeAction.EMPTY_ARRAY;
 
   @Override
   public void preload (GlContext ctx)
