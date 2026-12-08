@@ -312,7 +312,8 @@ public class Animation extends SimpleScope
     {
       // initialize frame counter
       int offset = Math.round(_config.offset.getValue() * getFrameRate());
-      _fidx = _eidx = Math.max(0, offset) % _transforms.length;
+      _fidx = Math.max(0, offset) % _transforms.length;
+      for (_eidx = 0; _eidx < _executors.length && _executors[_eidx].frame < _fidx; _eidx++);
       _accum = 0f;
       _completed = false;
 
