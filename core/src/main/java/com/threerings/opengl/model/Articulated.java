@@ -356,11 +356,28 @@ public class Articulated extends Model.Implementation
       System.out.println(prefix + _config.name + ": " + _worldTransform + " " + _bounds);
     }
 
+    /**
+     * Sets whether this node's mesh is drawn (the meshes of the nodes under it are their own).
+     * The setting is kept when the model reconfigures and recycles the node.
+     */
+    public void setVisible (boolean visible)
+    {
+      _visible = visible;
+    }
+
+    /**
+     * Checks whether this node's mesh is drawn.
+     */
+    public boolean isVisible ()
+    {
+      return _visible;
+    }
+
     @Override
     public void composite ()
     {
       super.composite();
-      if (_surface != null) {
+      if (_surface != null && _visible) {
         _surface.composite();
       }
     }
@@ -395,6 +412,9 @@ public class Articulated extends Model.Implementation
 
     /** The surface. */
     protected Surface _surface;
+
+    /** Whether the surface is drawn. */
+    protected boolean _visible = true;
   }
 
   /**
