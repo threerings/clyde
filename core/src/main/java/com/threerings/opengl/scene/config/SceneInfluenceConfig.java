@@ -27,6 +27,7 @@ package com.threerings.opengl.scene.config;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import com.google.common.collect.Lists;
 
@@ -76,12 +77,35 @@ public abstract class SceneInfluenceConfig extends DeepObject
     @Editable
     public Color4f color = new Color4f(0.2f, 0.2f, 0.2f, 1f);
 
+    /** What the color is multiplied by each frame, as a light's may be (see Light#colorScale);
+     * null to leave it as set. */
+    @Editable(nullable=true)
+    public Color4fExpression colorScale;
+
+    @Override
+    public void invalidate ()
+    {
+      super.invalidate();
+      if (colorScale != null) {
+        colorScale.invalidate();
+      }
+    }
+
     @Override
     protected SceneInfluence createInfluence (
       GlContext ctx, Scope scope, ArrayList<Updater> updaters)
     {
-      return ScopeUtil.resolve(scope, "lightingEnabled", true) ?
-        new AmbientLightInfluence(color) : createNoopInfluence();
+      if (!ScopeUtil.resolve(scope, "lightingEnabled", true)) {
+        return createNoopInfluence();
+      }
+      AmbientLightInfluence influence = new AmbientLightInfluence(color);
+      if (colorScale != null) {
+        // (the light states it reaches share its color, so changed in place it changes for all)
+        Color4f ambient = influence.getAmbientLight(), scratch = new Color4f();
+        updaters.add(createColorScaleUpdater(scope, colorScale,
+          change -> ambient.addLocal(color.mult(change, scratch))));
+      }
+      return influence;
     }
   }
 
@@ -146,37 +170,18 @@ public abstract class SceneInfluenceConfig extends DeepObject
         light.createLight(ctx, scope, false, updaters);
       viewLight.ignoresLightScale = ignoresLightScale;
       if (colorScale != null) {
-        updaters.add(createColorScaleUpdater(scope, viewLight));
+        LightConfig.Colors colors = light.colors;
+        Color4f scratch = new Color4f();
+        updaters.add(createColorScaleUpdater(scope, colorScale, change -> {
+          viewLight.ambient.addLocal(colors.ambient.mult(change, scratch));
+          viewLight.diffuse.addLocal(colors.diffuse.mult(change, scratch));
+          viewLight.specular.addLocal(colors.specular.mult(change, scratch));
+          viewLight.dirty = true;
+        }));
       }
       return (shadow == null) ? new LightInfluence(viewLight, light,
           ScopeUtil.resolve(scope, "worldTransform", new Transform3D())) :
         shadow.createInfluence(ctx, scope, light, viewLight, updaters);
-    }
-
-    /**
-     * Creates the updater that scales the light's configured colors by colorScale. It adds only
-     * the change since the last scale, as AmbientLightOffset does, so that both can adjust the
-     * same light.
-     */
-    protected Updater createColorScaleUpdater (
-      Scope scope, com.threerings.opengl.renderer.Light viewLight)
-    {
-      Evaluator<Color4f> evaluator = colorScale.createEvaluator(scope);
-      LightConfig.Colors colors = light.colors;
-      Color4f last = new Color4f(); // (white: createLight set the colors unscaled)
-      Color4f change = new Color4f(), scratch = new Color4f();
-      return () -> {
-        Color4f scale = evaluator.evaluate();
-        if (scale.equals(last)) {
-          return;
-        }
-        change.set(scale.r - last.r, scale.g - last.g, scale.b - last.b, 0f);
-        last.set(scale);
-        viewLight.ambient.addLocal(colors.ambient.mult(change, scratch));
-        viewLight.diffuse.addLocal(colors.diffuse.mult(change, scratch));
-        viewLight.specular.addLocal(colors.specular.mult(change, scratch));
-        viewLight.dirty = true;
-      };
     }
   }
 
@@ -257,6 +262,29 @@ public abstract class SceneInfluenceConfig extends DeepObject
     }
 
     return influence;
+  }
+
+  /**
+   * Creates an updater scaling colors set unscaled by a color scale as it changes, by handing
+   * the change since its last value to a function that adds the colors times it. Only the
+   * change, as AmbientLightOffset adds its own to the same colors, so that both can adjust
+   * them.
+   */
+  protected Updater createColorScaleUpdater (
+    Scope scope, Color4fExpression colorScale, Consumer<Color4f> addChange)
+  {
+    Evaluator<Color4f> evaluator = colorScale.createEvaluator(scope);
+    Color4f last = new Color4f(); // (white: the colors were set unscaled)
+    Color4f change = new Color4f();
+    return () -> {
+      Color4f scale = evaluator.evaluate();
+      if (scale.equals(last)) {
+        return;
+      }
+      change.set(scale.r - last.r, scale.g - last.g, scale.b - last.b, 0f);
+      last.set(scale);
+      addChange.accept(change);
+    };
   }
 
   /**
