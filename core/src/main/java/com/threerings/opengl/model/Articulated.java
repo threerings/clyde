@@ -195,6 +195,14 @@ public class Articulated extends Model.Implementation
     }
 
     /**
+     * Rebuilds what in the node's surfaces depends on the scoped fog, light and projections.
+     */
+    public void updateFromInfluences ()
+    {
+      // nothing by default
+    }
+
+    /**
      * Updates the node for the current frame.
      */
     public void update ()
@@ -324,6 +332,14 @@ public class Articulated extends Model.Implementation
       VisibleMesh mesh = ((ArticulatedConfig.MeshNode)_config).visible;
       _surface = (mesh == null) ? null :
         createSurface(ctx, this, mesh, materialMappings, materialConfigs);
+    }
+
+    @Override
+    public void updateFromInfluences ()
+    {
+      if (_surface != null) {
+        _surface.updateFromInfluences();
+      }
     }
 
     @Override
@@ -579,6 +595,34 @@ public class Articulated extends Model.Implementation
   public int getInfluenceFlags ()
   {
     return _influenceFlags;
+  }
+
+  @Override
+  public boolean canRefreshInfluences ()
+  {
+    return true;
+  }
+
+  @Override
+  public void invalidateInfluences ()
+  {
+    for (Model model : _configAttachments) {
+      model.invalidateInfluences();
+    }
+    for (int ii = 0, nn = _userAttachments.size(); ii < nn; ii++) {
+      _userAttachments.get(ii).invalidateInfluences();
+    }
+  }
+
+  @Override
+  public void updateFromInfluences ()
+  {
+    for (Node node : _nodes) {
+      node.updateFromInfluences();
+    }
+    for (Surface surface : _surfaces) {
+      surface.updateFromInfluences();
+    }
   }
 
   @Override

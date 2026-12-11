@@ -82,6 +82,20 @@ public class Static extends Model.Implementation
   }
 
   @Override
+  public boolean canRefreshInfluences ()
+  {
+    return true;
+  }
+
+  @Override
+  public void updateFromInfluences ()
+  {
+    for (Surface surface : _surfaces) {
+      surface.updateFromInfluences();
+    }
+  }
+
+  @Override
   public Box getBounds ()
   {
     return _bounds;

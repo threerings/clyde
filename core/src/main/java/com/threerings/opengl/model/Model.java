@@ -236,6 +236,36 @@ public class Model extends DynamicScope
     }
 
     /**
+     * Determines whether this implementation can follow a change in the scoped fog, light or
+     * projections through {@link #invalidateInfluences} and {@link #updateFromInfluences}
+     * rather than being rebuilt from its config. Return true only if nothing but this
+     * implementation's surfaces and child models resolves fogState, lightState or projections.
+     */
+    public boolean canRefreshInfluences ()
+    {
+      return false;
+    }
+
+    /**
+     * Notes that the scoped fog, light or projections have changed. Containers pass this on to
+     * their child models. Called only if {@link #canRefreshInfluences}.
+     */
+    public void invalidateInfluences ()
+    {
+      // nothing by default
+    }
+
+    /**
+     * Rebuilds only what depends on the scoped fog, light and projections. Called while
+     * compositing, so it must not change the bounds or the tick policy. Called only if
+     * {@link #canRefreshInfluences}.
+     */
+    public void updateFromInfluences ()
+    {
+      // nothing by default
+    }
+
+    /**
      * Returns a reference to the bounds of the model.
      */
     public Box getBounds ()
@@ -1008,6 +1038,20 @@ public class Model extends DynamicScope
     _scene = null;
   }
 
+  /**
+   * Notes that the scoped fog, light or projections have changed. If the implementation can
+   * follow such a change, it refreshes when next composited; otherwise it is rebuilt now.
+   */
+  public void invalidateInfluences ()
+  {
+    if (!_impl.canRefreshInfluences()) {
+      wasUpdated();
+      return;
+    }
+    _influencesDirty = true;
+    _impl.invalidateInfluences();
+  }
+
   // documentation inherited from interface SceneElement
   public void setInfluences (SceneInfluenceSet influences)
   {
@@ -1089,6 +1133,10 @@ public class Model extends DynamicScope
   public void composite ()
   {
     if (_visible) {
+      if (_influencesDirty) {
+        _influencesDirty = false;
+        _impl.updateFromInfluences();
+      }
       _impl.composite();
     }
   }
@@ -1209,6 +1257,7 @@ public class Model extends DynamicScope
    */
   protected void updateFromConfig ()
   {
+    _influencesDirty = false;
     Implementation nimpl = (_config == null) ?
       null : _config.getModelImplementation(_ctx, this, _impl);
     nimpl = (nimpl == null) ? NULL_IMPLEMENTATION : nimpl;
@@ -1362,6 +1411,10 @@ public class Model extends DynamicScope
 
   /** The definitions affecting the model. */
   protected Map<String, Object> _definitions;
+
+  /** Whether the scoped fog, light or projections changed since the implementation last
+   * refreshed from them. */
+  protected boolean _influencesDirty;
 
   /** The model's user object. */
   protected Object _userObject;

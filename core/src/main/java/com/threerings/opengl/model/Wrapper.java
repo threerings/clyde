@@ -137,6 +137,24 @@ public class Wrapper extends Model.Implementation
   }
 
   @Override
+  public boolean canRefreshInfluences ()
+  {
+    return _impl.canRefreshInfluences();
+  }
+
+  @Override
+  public void invalidateInfluences ()
+  {
+    _impl.invalidateInfluences();
+  }
+
+  @Override
+  public void updateFromInfluences ()
+  {
+    _impl.updateFromInfluences();
+  }
+
+  @Override
   public Box getBounds ()
   {
     return _impl.getBounds();
