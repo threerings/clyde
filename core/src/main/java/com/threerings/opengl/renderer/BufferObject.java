@@ -137,6 +137,9 @@ public class BufferObject
    */
   public void delete ()
   {
+    if (_id == 0) {
+      return;
+    }
     IntBuffer idbuf = BufferUtils.createIntBuffer(1);
     idbuf.put(_id).rewind();
     GL15.glDeleteBuffers(idbuf);

@@ -41,7 +41,8 @@ public abstract class DynamicGeometry extends Geometry
    * Creates a new dynamic geometry that will draw from a VBO.
    *
    * @param data the array from which vertex data will be copied at each update.
-   * @param arrayBuffer the VBO into which the vertex data will be copied.
+   * @param arrayBuffer the VBO into which the vertex data will be copied. The geometry takes
+   * ownership of it and deletes it on {@link #dispose}.
    */
   public DynamicGeometry (float[] data, BufferObject arrayBuffer)
   {
@@ -64,7 +65,7 @@ public abstract class DynamicGeometry extends Geometry
    *
    * @param data the array from which vertex data will be copied at each update.
    * @param arrayBuffer the VBO into which the vertex data will be copied, or <code>null</code>
-   * for none.
+   * for none. The geometry takes ownership of it and deletes it on {@link #dispose}.
    * @param floatArray the buffer into which vertex data will be copied, or <code>null</code>
    * if using a VBO.
    */
@@ -94,6 +95,16 @@ public abstract class DynamicGeometry extends Geometry
     // copy from buffer to vbo if using one
     if (_arrayBuffer != null) {
       _arrayBuffer.setData(_floatArray, GL15.GL_STREAM_DRAW);
+    }
+  }
+
+  @Override
+  public void dispose ()
+  {
+    super.dispose();
+    if (_arrayBuffer != null) {
+      _arrayBuffer.delete();
+      _arrayBuffer = null;
     }
   }
 
