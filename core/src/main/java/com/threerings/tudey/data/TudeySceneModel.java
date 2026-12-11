@@ -2657,16 +2657,36 @@ public class TudeySceneModel extends SceneModel
     entry.getRegion(config, _region);
     for (int yy = _region.y, yymax = yy + _region.height; yy < yymax; yy++) {
       for (int xx = _region.x, xxmax = xx + _region.width; xx < xxmax; xx++) {
-        // claim the cell outright, replacing any flags left by a tile that covered it before
-        // (putting 0, the empty value, clears them)
-        _tileCoords.put(xx, yy, pair);
-        _collisionFlags.put(xx, yy, entry.getCollisionFlags(config, xx, yy));
-        _directionFlags.put(xx, yy, entry.getDirectionFlags(config, xx, yy));
+        int opair = _tileCoords.put(xx, yy, pair);
+        if (opair != Coord.EMPTY) {
+          List<Integer> covering = _overlaps.get(new Coord(xx, yy));
+          if (covering.isEmpty()) {
+            covering.add(opair);
+          }
+          covering.add(pair);
+        }
+        stampFlags(entry, config, xx, yy);
       }
     }
 
     // map the entry by its tags
     mapEntry(entry);
+  }
+
+  /**
+   * Applies the tile's flags at the location. A tile with no flags there leaves those of any tile
+   * beneath it: scenes contain hidden floor tiles overlapping walls, which must not open them.
+   */
+  protected void stampFlags (TileEntry entry, TileConfig.Original config, int x, int y)
+  {
+    int flags = entry.getCollisionFlags(config, x, y);
+    if (flags != 0) {
+      _collisionFlags.put(x, y, flags);
+    }
+    flags = entry.getDirectionFlags(config, x, y);
+    if (flags != 0) {
+      _directionFlags.put(x, y, flags);
+    }
   }
 
   /**
@@ -2678,12 +2698,32 @@ public class TudeySceneModel extends SceneModel
     entry.getRegion(entry.getConfig(_cfgmgr), _region);
     for (int yy = _region.y, yymax = yy + _region.height; yy < yymax; yy++) {
       for (int xx = _region.x, xxmax = xx + _region.width; xx < xxmax; xx++) {
-        // leave alone any cell since claimed by another tile: tiles overlap in passing when
-        // an edit is applied or undone (EntryEdit adds, then updates, then removes)
-        if (_tileCoords.get(xx, yy) != pair) continue;
-        _tileCoords.remove(xx, yy);
+        List<Integer> covering = _overlaps.isEmpty()
+          ? ImmutableList.of() : _overlaps.get(new Coord(xx, yy));
+        if (covering.isEmpty()) {
+          // a location this tile doesn't own means its config's footprint changed since
+          // its shadow was created; leave that location to whoever owns it
+          if (_tileCoords.get(xx, yy) == pair) {
+            _tileCoords.remove(xx, yy);
+            _collisionFlags.remove(xx, yy);
+            _directionFlags.remove(xx, yy);
+          }
+          continue;
+        }
+        // rebuild the location from the tiles still covering it, in their original order
+        covering.remove(Integer.valueOf(pair));
+        _tileCoords.put(xx, yy, covering.get(covering.size() - 1));
         _collisionFlags.remove(xx, yy);
         _directionFlags.remove(xx, yy);
+        for (int opair : covering) {
+          TileEntry oentry = getTileEntry(opair);
+          if (oentry != null) { // else getTileEntry warned
+            stampFlags(oentry, oentry.getConfig(_cfgmgr), xx, yy);
+          }
+        }
+        if (covering.size() == 1) {
+          covering.clear(); // a lone tile is no overlap
+        }
       }
     }
 
@@ -3043,6 +3083,11 @@ public class TudeySceneModel extends SceneModel
   /** Maps locations to the encoded coordinates of any tiles intersecting them. */
   @DeepOmit
   protected transient CoordIntMap _tileCoords = new CoordIntMap(3, Coord.EMPTY);
+
+  /** For each location covered by more than one tile, the encoded coordinates of all of them in
+   * the order their shadows were created; the last is the one in {@link #_tileCoords}. */
+  @DeepOmit
+  protected transient ListMultimap<Coord, Integer> _overlaps = ArrayListMultimap.create();
 
   /** Collision flags for each location. */
   @DeepOmit
