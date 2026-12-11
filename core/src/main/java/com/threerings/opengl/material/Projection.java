@@ -58,11 +58,10 @@ public class Projection extends ShallowObject
    */
   public static TechniqueConfig rewrite (TechniqueConfig technique, Projection[] projections)
   {
-    technique = (TechniqueConfig)technique.clone();
     CompoundEnqueuer nenqueuer = new CompoundEnqueuer();
     nenqueuer.enqueuers = new Enqueuer[1 + projections.length];
     nenqueuer.enqueuers[0] = technique.enqueuer;
-    technique.enqueuer = nenqueuer;
+    technique = technique.withEnqueuer(nenqueuer);
     for (int ii = 0; ii < projections.length; ii++) {
       Projection projection = projections[ii];
       TechniqueConfig ptech = projection.getTechnique();
