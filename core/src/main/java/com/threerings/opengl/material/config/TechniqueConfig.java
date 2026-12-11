@@ -634,6 +634,8 @@ public class TechniqueConfig extends DeepObject
     }
   }
 
+  // update withEnqueuer when adding fields
+
   /** The render scheme with which this technique is associated. */
   @Editable(nullable=true, hgroup="s")
   @Reference(RenderSchemeConfig.class)
@@ -711,6 +713,21 @@ public class TechniqueConfig extends DeepObject
       _descriptors = list.toArray(new PassDescriptor[list.size()]);
     }
     return _descriptors;
+  }
+
+  /**
+   * Returns a copy of this technique with a different enqueuer. The copy shares all other
+   * sub-objects with this one, as surfaces without projections already do, so don't mutate them.
+   */
+  public TechniqueConfig withEnqueuer (Enqueuer enqueuer)
+  {
+    TechniqueConfig copy = new TechniqueConfig();
+    copy.scheme = scheme;
+    copy.receivesProjections = receivesProjections;
+    copy.dependencies = dependencies;
+    copy.deformer = deformer;
+    copy.enqueuer = enqueuer;
+    return copy;
   }
 
   /**
