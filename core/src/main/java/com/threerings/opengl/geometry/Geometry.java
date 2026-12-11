@@ -93,4 +93,13 @@ public abstract class Geometry
   {
     // nothing by default
   }
+
+  /**
+   * Releases the resources this geometry owns. Buffers shared through its config are not its
+   * own: they stay for the other instances.
+   */
+  public void dispose ()
+  {
+    // nothing by default
+  }
 }

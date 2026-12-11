@@ -142,6 +142,11 @@ public class Surface extends SimpleScope
     if (_materialConfig != null) {
       _materialConfig.removeListener(this);
     }
+    // TODO: a configUpdated already queued on the run queue still rebuilds after this, leaving a
+    // geometry for the finalizer; skip the rebuild once disposed
+    if (_geometryConfig != null) {
+      _geometry.dispose();
+    }
   }
 
   /**
@@ -180,12 +185,17 @@ public class Surface extends SimpleScope
         technique = Projection.rewrite(technique, projections);
       }
     }
+    Geometry ogeom = null;
     if (_geometryConfig != null) {
       PassDescriptor[] passes = technique.getDescriptors(_ctx);
+      ogeom = _geometry;
       _geometry = _geometryConfig.createGeometry(_ctx, this, technique.deformer, passes);
     }
     _boneMatrices = _geometry.getBoneMatrices();
     _compositable = technique.createCompositable(_ctx, this, _geometry, _group);
+    if (ogeom != null) {
+      ogeom.dispose();
+    }
   }
 
   /** The application context. */

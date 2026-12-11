@@ -1050,6 +1050,9 @@ public class Model extends DynamicScope
     }
 
     if (updated) {
+      // TODO: this rebuilds the whole implementation (particle geometry, merged floors and all)
+      // when only lights, fog or projections changed; refreshing just the surfaces would be far
+      // cheaper in crowds
       wasUpdated();
     }
   }
