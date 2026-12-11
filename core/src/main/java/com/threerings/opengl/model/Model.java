@@ -1067,37 +1067,32 @@ public class Model extends DynamicScope
 
     // process the influences
     Box bounds = getBounds();
-    boolean updated = false;
+    boolean refresh = false;
     FogState fogState = ((flags & FOG_INFLUENCE) == 0) ?
       null : _influences.getFogState(bounds, _fogState);
     if (_fogState != fogState) {
       _fogState = fogState;
-      updated = true;
+      refresh = true;
     }
     LightState lightState = ((flags & LIGHT_INFLUENCE) == 0) ?
       null : _influences.getLightState(bounds, _lightState);
     if (_lightState != lightState) {
       _lightState = lightState;
-      updated = true;
+      refresh = true;
     }
     Projection[] projections = ((flags & PROJECTION_INFLUENCE) == 0) ?
       null : _influences.getProjections(_projections);
     if (_projections != projections) {
       _projections = projections;
-      updated = true;
+      refresh = true;
     }
     Map<String, Object> definitions = ((flags & DEFINITION_INFLUENCE) == 0) ?
       null : _influences.getDefinitions(_definitions);
     if (_definitions != definitions) {
       _definitions = definitions;
-      updated = true;
-    }
-
-    if (updated) {
-      // TODO: this rebuilds the whole implementation (particle geometry, merged floors and all)
-      // when only lights, fog or projections changed; refreshing just the surfaces would be far
-      // cheaper in crowds
-      wasUpdated();
+      wasUpdated(); // definitions can feed anything in the config
+    } else if (refresh) {
+      invalidateInfluences();
     }
   }
 
