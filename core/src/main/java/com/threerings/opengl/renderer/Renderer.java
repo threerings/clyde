@@ -29,6 +29,7 @@ import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.lwjgl.BufferUtils;
@@ -46,7 +47,6 @@ import org.lwjgl.opengl.GL43;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.opengl.GLDebugMessageCallback;
 
-import com.samskivert.util.IntListUtil;
 import com.samskivert.util.ListUtil;
 import com.samskivert.util.ObserverList;
 import com.samskivert.util.RunAnywhere;
@@ -81,6 +81,64 @@ public class Renderer
      * Notes that the size of the renderer's drawable surface has changed.
      */
     public void sizeChanged (int width, int height);
+  }
+
+  /**
+   * The ids of finalized objects awaiting deletion. Appending is constant-time: a GC can finalize
+   * tens of thousands of objects between frames.
+   */
+  protected static class FinalizedIds
+  {
+    /**
+     * Adds an id to the list.
+     */
+    public void add (int id)
+    {
+      if (_size == _ids.length) {
+        _ids = Arrays.copyOf(_ids, _size * 2);
+      }
+      _ids[_size++] = id;
+    }
+
+    /**
+     * Returns the number of ids in the list.
+     */
+    public int size ()
+    {
+      return _size;
+    }
+
+    /**
+     * Returns the id at the specified index.
+     */
+    public int get (int idx)
+    {
+      return _ids[idx];
+    }
+
+    /**
+     * Returns the ids in a new direct buffer, ready to pass to a bulk delete.
+     */
+    public IntBuffer toBuffer ()
+    {
+      IntBuffer idbuf = BufferUtils.createIntBuffer(_size);
+      idbuf.put(_ids, 0, _size).rewind();
+      return idbuf;
+    }
+
+    /**
+     * Empties the list.
+     */
+    public void clear ()
+    {
+      _size = 0;
+    }
+
+    /** The ids, valid up to {@link #_size}. */
+    protected int[] _ids = new int[16];
+
+    /** The number of ids in the list. */
+    protected int _size;
   }
 
   /**
@@ -2389,7 +2447,7 @@ public class Renderer
    */
   protected synchronized void bufferObjectFinalized (int id, int bytes)
   {
-    _finalizedBufferObjects = IntListUtil.add(_finalizedBufferObjects, id);
+    _finalizedBufferObjects.add(id);
     _finalizedBufferObjectBytes += bytes;
   }
 
@@ -2398,7 +2456,7 @@ public class Renderer
    */
   protected synchronized void displayListFinalized (int id)
   {
-    _finalizedDisplayLists = IntListUtil.add(_finalizedDisplayLists, id);
+    _finalizedDisplayLists.add(id);
   }
 
   /**
@@ -2406,7 +2464,7 @@ public class Renderer
    */
   protected synchronized void framebufferFinalized (int id)
   {
-    _finalizedFramebuffers = IntListUtil.add(_finalizedFramebuffers, id);
+    _finalizedFramebuffers.add(id);
   }
 
   /**
@@ -2414,7 +2472,7 @@ public class Renderer
    */
   protected synchronized void queryFinalized (int id)
   {
-    _finalizedQueries = IntListUtil.add(_finalizedQueries, id);
+    _finalizedQueries.add(id);
   }
 
   /**
@@ -2422,7 +2480,7 @@ public class Renderer
    */
   protected synchronized void renderbufferFinalized (int id)
   {
-    _finalizedRenderbuffers = IntListUtil.add(_finalizedRenderbuffers, id);
+    _finalizedRenderbuffers.add(id);
   }
 
   /**
@@ -2430,7 +2488,7 @@ public class Renderer
    */
   protected synchronized void shaderFinalized (int id)
   {
-    _finalizedShaders = IntListUtil.add(_finalizedShaders, id);
+    _finalizedShaders.add(id);
   }
 
   /**
@@ -2438,7 +2496,7 @@ public class Renderer
    */
   protected synchronized void programFinalized (int id)
   {
-    _finalizedPrograms = IntListUtil.add(_finalizedPrograms, id);
+    _finalizedPrograms.add(id);
   }
 
   /**
@@ -2446,7 +2504,7 @@ public class Renderer
    */
   protected synchronized void textureFinalized (int id, int bytes)
   {
-    _finalizedTextures = IntListUtil.add(_finalizedTextures, id);
+    _finalizedTextures.add(id);
     _finalizedTextureBytes += bytes;
   }
 
@@ -2455,67 +2513,45 @@ public class Renderer
    */
   protected synchronized void deleteFinalizedObjects ()
   {
-    if (_finalizedBufferObjects != null) {
-      int[] compacted = IntListUtil.compact(_finalizedBufferObjects);
-      IntBuffer idbuf = BufferUtils.createIntBuffer(compacted.length);
-      idbuf.put(compacted).rewind();
-      GL15.glDeleteBuffers(idbuf);
-      _bufferObjectCount -= compacted.length;
+    if (_finalizedBufferObjects.size() > 0) {
+      GL15.glDeleteBuffers(_finalizedBufferObjects.toBuffer());
+      _bufferObjectCount -= _finalizedBufferObjects.size();
       _bufferObjectBytes -= _finalizedBufferObjectBytes;
-      _finalizedBufferObjects = null;
+      _finalizedBufferObjects.clear();
       _finalizedBufferObjectBytes = 0;
     }
-    if (_finalizedDisplayLists != null) {
-      for (int id : _finalizedDisplayLists) {
-        if (id != 0) {
-          GL11.glDeleteLists(id, 1);
-          _displayListCount--;
-        }
-      }
-      _finalizedDisplayLists = null;
+    for (int ii = 0, nn = _finalizedDisplayLists.size(); ii < nn; ii++) {
+      GL11.glDeleteLists(_finalizedDisplayLists.get(ii), 1);
+      _displayListCount--;
     }
-    if (_finalizedFramebuffers != null) {
-      IntBuffer idbuf = BufferUtils.createIntBuffer(_finalizedFramebuffers.length);
-      idbuf.put(_finalizedFramebuffers).rewind();
-      GL30.glDeleteFramebuffers(idbuf);
-      _finalizedFramebuffers = null;
+    _finalizedDisplayLists.clear();
+    if (_finalizedFramebuffers.size() > 0) {
+      GL30.glDeleteFramebuffers(_finalizedFramebuffers.toBuffer());
+      _finalizedFramebuffers.clear();
     }
-    if (_finalizedQueries != null) {
-      IntBuffer idbuf = BufferUtils.createIntBuffer(_finalizedQueries.length);
-      idbuf.put(_finalizedQueries).rewind();
-      GL15.glDeleteQueries(idbuf);
-      _finalizedQueries = null;
+    if (_finalizedQueries.size() > 0) {
+      GL15.glDeleteQueries(_finalizedQueries.toBuffer());
+      _finalizedQueries.clear();
     }
-    if (_finalizedRenderbuffers != null) {
-      IntBuffer idbuf = BufferUtils.createIntBuffer(_finalizedRenderbuffers.length);
-      idbuf.put(_finalizedRenderbuffers).rewind();
-      GL30.glDeleteRenderbuffers(idbuf);
-      _finalizedRenderbuffers = null;
+    if (_finalizedRenderbuffers.size() > 0) {
+      GL30.glDeleteRenderbuffers(_finalizedRenderbuffers.toBuffer());
+      _finalizedRenderbuffers.clear();
     }
-    if (_finalizedShaders != null) {
-      for (int id : _finalizedShaders) {
-        if (id == 0) continue;
-        GL20.glDeleteShader(id);
-        _shaderObjectCount--;
-      }
-      _finalizedShaders = null;
+    for (int ii = 0, nn = _finalizedShaders.size(); ii < nn; ii++) {
+      GL20.glDeleteShader(_finalizedShaders.get(ii));
+      _shaderObjectCount--;
     }
-    if (_finalizedPrograms != null) {
-      for (int id : _finalizedPrograms) {
-        if (id == 0) continue;
-        GL20.glDeleteProgram(id);
-        _shaderObjectCount--;
-      }
-      _finalizedPrograms = null;
+    _finalizedShaders.clear();
+    for (int ii = 0, nn = _finalizedPrograms.size(); ii < nn; ii++) {
+      GL20.glDeleteProgram(_finalizedPrograms.get(ii));
+      _shaderObjectCount--;
     }
-    if (_finalizedTextures != null) {
-      int[] compacted = IntListUtil.compact(_finalizedTextures);
-      IntBuffer idbuf = BufferUtils.createIntBuffer(compacted.length);
-      idbuf.put(compacted).rewind();
-      GL11.glDeleteTextures(idbuf);
-      _textureCount -= compacted.length;
+    _finalizedPrograms.clear();
+    if (_finalizedTextures.size() > 0) {
+      GL11.glDeleteTextures(_finalizedTextures.toBuffer());
+      _textureCount -= _finalizedTextures.size();
       _textureBytes -= _finalizedTextureBytes;
-      _finalizedTextures = null;
+      _finalizedTextures.clear();
       _finalizedTextureBytes = 0;
     }
   }
@@ -3089,31 +3125,31 @@ public class Renderer
   protected int _textureBytes;
 
   /** The list of buffer objects to be deleted. */
-  protected int[] _finalizedBufferObjects;
+  protected FinalizedIds _finalizedBufferObjects = new FinalizedIds();
 
   /** The total number of bytes in the buffer objects to be deleted. */
   protected int _finalizedBufferObjectBytes;
 
   /** The list of display lists to be deleted. */
-  protected int[] _finalizedDisplayLists;
+  protected FinalizedIds _finalizedDisplayLists = new FinalizedIds();
 
   /** The list of frame buffers to be deleted. */
-  protected int[] _finalizedFramebuffers;
+  protected FinalizedIds _finalizedFramebuffers = new FinalizedIds();
 
   /** The list of queries to be deleted. */
-  protected int[] _finalizedQueries;
+  protected FinalizedIds _finalizedQueries = new FinalizedIds();
 
   /** The list of render buffers to be deleted. */
-  protected int[] _finalizedRenderbuffers;
+  protected FinalizedIds _finalizedRenderbuffers = new FinalizedIds();
 
   /** The list of shaders to be deleted. */
-  protected int[] _finalizedShaders;
+  protected FinalizedIds _finalizedShaders = new FinalizedIds();
 
   /** The list of shader programs to be deleted. */
-  protected int[] _finalizedPrograms;
+  protected FinalizedIds _finalizedPrograms = new FinalizedIds();
 
   /** The list of textures to be deleted. */
-  protected int[] _finalizedTextures;
+  protected FinalizedIds _finalizedTextures = new FinalizedIds();
 
   /** The total number of bytes in the textures to be deleted. */
   protected int _finalizedTextureBytes;
