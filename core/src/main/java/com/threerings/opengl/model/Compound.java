@@ -129,6 +129,20 @@ public class Compound extends Model.Implementation
   }
 
   @Override
+  public boolean canRefreshInfluences ()
+  {
+    return true;
+  }
+
+  @Override
+  public void invalidateInfluences ()
+  {
+    for (Model model : _models) {
+      model.invalidateInfluences();
+    }
+  }
+
+  @Override
   public Box getBounds ()
   {
     return _bounds;

@@ -25,6 +25,8 @@
 
 package com.threerings.opengl.material;
 
+import java.util.Arrays;
+
 import com.threerings.config.ConfigEvent;
 import com.threerings.config.ConfigUpdateListener;
 import com.threerings.expr.Scope;
@@ -36,6 +38,7 @@ import com.threerings.math.Matrix4f;
 import com.threerings.opengl.compositor.Compositable;
 import com.threerings.opengl.compositor.RenderQueue;
 import com.threerings.opengl.geometry.Geometry;
+import com.threerings.opengl.geometry.config.DeformerConfig;
 import com.threerings.opengl.geometry.config.GeometryConfig;
 import com.threerings.opengl.geometry.config.PassDescriptor;
 import com.threerings.opengl.material.config.MaterialConfig;
@@ -106,6 +109,15 @@ public class Surface extends SimpleScope
   }
 
   /**
+   * Rebuilds what depends on the scoped fog, light and projections, keeping the geometry when
+   * the rebuilt technique draws it with the same passes.
+   */
+  public void updateFromInfluences ()
+  {
+    updateFromConfigs(true);
+  }
+
+  /**
    * Returns a reference to this surface's material configuration.
    */
   public MaterialConfig getMaterialConfig ()
@@ -170,6 +182,16 @@ public class Surface extends SimpleScope
    */
   protected void updateFromConfigs ()
   {
+    updateFromConfigs(false);
+  }
+
+  /**
+   * Updates the surface to match its configurations and scope.
+   *
+   * @param keepGeometry whether the existing geometry may be kept if it suits the technique.
+   */
+  protected void updateFromConfigs (boolean keepGeometry)
+  {
     String scheme = ScopeUtil.resolve(_parentScope, "renderScheme", (String)null);
     TechniqueConfig technique = (_materialConfig == null) ?
       BLANK_TECHNIQUE : _materialConfig.getTechnique(_ctx, scheme);
@@ -188,8 +210,12 @@ public class Surface extends SimpleScope
     Geometry ogeom = null;
     if (_geometryConfig != null) {
       PassDescriptor[] passes = technique.getDescriptors(_ctx);
-      ogeom = _geometry;
-      _geometry = _geometryConfig.createGeometry(_ctx, this, technique.deformer, passes);
+      if (!(keepGeometry && technique.deformer == _deformer && Arrays.equals(passes, _passes))) {
+        ogeom = _geometry;
+        _geometry = _geometryConfig.createGeometry(_ctx, this, technique.deformer, passes);
+        _passes = passes;
+        _deformer = technique.deformer;
+      }
     }
     _boneMatrices = _geometry.getBoneMatrices();
     _compositable = technique.createCompositable(_ctx, this, _geometry, _group);
@@ -214,6 +240,12 @@ public class Surface extends SimpleScope
 
   /** The surface geometry. */
   protected Geometry _geometry;
+
+  /** The passes the geometry was created for, if it came from a config. */
+  protected PassDescriptor[] _passes;
+
+  /** The deformer the geometry was created with, if it came from a config. */
+  protected DeformerConfig _deformer;
 
   /** The group into which we enqueue our batches. */
   protected RenderQueue.Group _group;

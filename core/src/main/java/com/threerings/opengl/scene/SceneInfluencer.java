@@ -114,6 +114,13 @@ public class SceneInfluencer extends Model.Implementation
   }
 
   @Override
+  public boolean canRefreshInfluences ()
+  {
+    // what we cast doesn't depend on the influences we receive
+    return true;
+  }
+
+  @Override
   public Box getBounds ()
   {
     return _bounds;

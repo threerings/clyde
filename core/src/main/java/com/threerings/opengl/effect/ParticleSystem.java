@@ -136,6 +136,14 @@ public class ParticleSystem extends BaseParticleSystem
       _surface.composite();
     }
 
+    /**
+     * Rebuilds what in the surface depends on the scoped fog, light and projections.
+     */
+    public void updateFromInfluences ()
+    {
+      _surface.updateFromInfluences();
+    }
+
     @Override
     public void dispose ()
     {
@@ -198,6 +206,20 @@ public class ParticleSystem extends BaseParticleSystem
   {
     super(ctx, parentScope);
     setConfig(ctx, config);
+  }
+
+  @Override
+  public boolean canRefreshInfluences ()
+  {
+    return true;
+  }
+
+  @Override
+  public void updateFromInfluences ()
+  {
+    for (BaseParticleSystem.Layer layer : _layers) {
+      ((Layer)layer).updateFromInfluences();
+    }
   }
 
   @Override
