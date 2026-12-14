@@ -179,6 +179,7 @@ public class Sounder extends SimpleScope
     {
       if (_sound != null) {
         updateSoundTransform();
+        updatePitchScale();
       }
     }
 
@@ -201,6 +202,7 @@ public class Sounder extends SimpleScope
     {
       if (_sound != null) {
         updateSoundTransform();
+        updatePitchScale();
         SoundClipManager clipmgr = ScopeUtil.resolve(
           _parentScope, "clipmgr", null, SoundClipManager.class);
         if (clipmgr != null && !loops()) {
@@ -221,6 +223,27 @@ public class Sounder extends SimpleScope
       if (_config.directional) {
         _transform.transformVector(Vector3f.UNIT_X, _vector).normalizeLocal();
         _sound.setDirection(_vector.x, _vector.y, _vector.z);
+      }
+    }
+
+    /**
+     * Sets the pitch of the sound about to play, before any pitch scale.
+     */
+    protected void setBasePitch (float pitch)
+    {
+      _basePitch = pitch;
+      _appliedPitchScale = Float.NaN;
+    }
+
+    /**
+     * Gives the sound our scope's pitch scale, if it has changed since we last did.
+     */
+    protected void updatePitchScale ()
+    {
+      float scale = (_pitchScale == null) ? 1f : _pitchScale.value;
+      if (scale != _appliedPitchScale) {
+        _sound.setPitch(_basePitch * scale);
+        _appliedPitchScale = scale;
       }
     }
 
@@ -260,6 +283,7 @@ public class Sounder extends SimpleScope
         sound.setRolloffFactor(_config.rolloffFactor);
         sound.setMaxDistance(_config.maxDistance);
         sound.setPitch(pitch * _config.getPitch());
+        _appliedPitchScale = Float.NaN;
         sound.setConeInnerAngle(_config.coneInnerAngle);
         sound.setConeOuterAngle(_config.coneOuterAngle);
         sound.setConeOuterGain(_config.coneOuterGain);
@@ -272,6 +296,17 @@ public class Sounder extends SimpleScope
 
     /** The (currently playing) sound. */
     protected Sound _sound;
+
+    /** The sound's pitch before any pitch scale. */
+    protected float _basePitch = 1f;
+
+    /** The pitch scale last given the sound, or NaN to give it again. */
+    protected float _appliedPitchScale = Float.NaN;
+
+    /** A multiplier for the pitch, if our scope has one, which may change as the clip plays
+     * (a vehicle's engine revving with its speed, say). Streams don't follow it. */
+    @Bound
+    protected MutableFloat _pitchScale;
 
     /** A result vector for computation. */
     protected Vector3f _vector = new Vector3f();
@@ -319,6 +354,7 @@ public class Sounder extends SimpleScope
       if (_sound == null) {
         return;
       }
+      updatePitchScale();
 
       // update the sound transform
       _transform.extractTranslation(_vector);
@@ -354,6 +390,7 @@ public class Sounder extends SimpleScope
     {
       boolean wasPlaying = isPlaying();
       _sound = getSound(_config.file, _sound);
+      setBasePitch(_config.getPitch());
       _cutoff = _config.cutoffDistance * _config.cutoffDistance;
       if ((wasPlaying || _started.value && _config.loop) && !isPlaying()) {
         start();
@@ -401,6 +438,7 @@ public class Sounder extends SimpleScope
     {
       int idx = RandomUtil.getWeightedIndex(_weights);
       _sound = _sounds[idx];
+      setBasePitch(_config.files[idx].pitch * _config.getPitch());
       playSound(_config.gain * _config.files[idx].gain);
     }
 
@@ -475,7 +513,7 @@ public class Sounder extends SimpleScope
       float gain = _config.gain.getValue();
       if (_sound != null) {
         _sound.setGain(gain);
-        _sound.setPitch(_config.pitch.getValue());
+        setBasePitch(_config.pitch.getValue());
       }
       playSound(gain);
     }
