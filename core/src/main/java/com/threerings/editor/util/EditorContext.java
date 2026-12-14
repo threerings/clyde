@@ -74,4 +74,14 @@ public interface EditorContext extends ResourceColorContext, RunQueueContext
   {
     return null;
   }
+
+  /**
+   * Should an argument whose parameter resolves to the given property be offered for editing?
+   * Lets an editor hide arguments it would only reject. A hidden argument is removed from the
+   * reference being edited, as there'd be no other way to clear it.
+   */
+  public default boolean isArgumentEditable (Property property)
+  {
+    return true;
+  }
 }
