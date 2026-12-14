@@ -177,9 +177,19 @@ public class Sounder extends SimpleScope
     @Override
     public void update ()
     {
-      if (_sound != null) {
-        updateSoundTransform();
-        updatePitchScale();
+      if (_sound == null) {
+        return;
+      }
+      updateSoundTransform();
+      updatePitchScale();
+      // a loop that found every source taken (or started out of earshot) tries again now and
+      // then, rather than staying silent for good
+      if (_started.value && loops() && !isPlaying()) {
+        long now = System.currentTimeMillis();
+        if (now >= _nextRetry) {
+          _nextRetry = now + LOOP_RETRY_INTERVAL;
+          start();
+        }
       }
     }
 
@@ -308,8 +318,14 @@ public class Sounder extends SimpleScope
     @Bound
     protected MutableFloat _pitchScale;
 
+    /** When a loop that isn't playing may next try to start again. */
+    protected long _nextRetry;
+
     /** A result vector for computation. */
     protected Vector3f _vector = new Vector3f();
+
+    /** How often a loop that isn't playing tries to start again, in milliseconds. */
+    protected static final long LOOP_RETRY_INTERVAL = 250L;
   }
 
   /**
