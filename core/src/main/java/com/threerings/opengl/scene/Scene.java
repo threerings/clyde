@@ -856,5 +856,5 @@ public abstract class Scene extends DynamicScope
   protected boolean _transientPolicy;
 
   /** The default number of sound sources to allow. */
-  protected static final int DEFAULT_SOURCES = 10;
+  public static final int DEFAULT_SOURCES = 10;
 }

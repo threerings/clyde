@@ -77,6 +77,7 @@ import com.threerings.opengl.model.config.CompoundConfig.ComponentModel;
 import com.threerings.opengl.model.config.MergedStaticConfig;
 import com.threerings.opengl.model.config.ModelConfig;
 import com.threerings.opengl.scene.HashScene;
+import com.threerings.opengl.scene.Scene;
 import com.threerings.opengl.scene.SceneElement;
 import com.threerings.opengl.scene.ViewerEffect;
 import com.threerings.opengl.util.PreloadableSet;
@@ -152,12 +153,22 @@ public class TudeySceneView extends DynamicScope
    */
   public TudeySceneView (TudeyContext ctx, TudeySceneController ctrl)
   {
+    this(ctx, ctrl, Scene.DEFAULT_SOURCES);
+  }
+
+  /**
+   * Creates a new scene view.
+   *
+   * @param sources how many sounds the scene may play at once.
+   */
+  public TudeySceneView (TudeyContext ctx, TudeySceneController ctrl, int sources)
+  {
     super("view", ctx.getScope());
     _ctx = ctx;
     _ctrl = ctrl;
     _placeConfig = (ctrl == null) ?
       new TudeySceneConfig() : (TudeySceneConfig)ctrl.getPlaceConfig();
-    _scene = new HashScene(ctx, 64f, 6) {
+    _scene = new HashScene(ctx, 64f, 6, sources) {
       @Override public void getEffects (Box bounds, Collection<ViewerEffect> results) {
         // remove any effects that desire to be omitted when loading
         super.getEffects(bounds, results);
