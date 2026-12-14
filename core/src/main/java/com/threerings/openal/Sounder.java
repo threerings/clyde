@@ -303,8 +303,8 @@ public class Sounder extends SimpleScope
     /** The pitch scale last given the sound, or NaN to give it again. */
     protected float _appliedPitchScale = Float.NaN;
 
-    /** A multiplier for the pitch, if our scope has one, which may change as the clip plays
-     * (a vehicle's engine revving with its speed, say). Streams don't follow it. */
+    /** A multiplier for the pitch, if our scope has one, which may change as the clip plays.
+     * Streams don't follow it. */
     @Bound
     protected MutableFloat _pitchScale;
 
@@ -453,6 +453,9 @@ public class Sounder extends SimpleScope
         PitchWeightedFile wfile = _config.files[ii];
         _sounds[ii] = getSound(wfile.file, wfile.gain, wfile.pitch,
           (osounds != null && ii < osounds.length) ? osounds[ii] : null);
+        if (_sounds[ii] == _sound) {
+          setBasePitch(wfile.pitch * _config.getPitch());
+        }
         _weights[ii] = wfile.weight;
       }
       if (osounds != null) {
