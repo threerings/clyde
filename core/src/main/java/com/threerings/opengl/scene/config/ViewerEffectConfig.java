@@ -107,7 +107,7 @@ public abstract class ViewerEffectConfig extends DeepObject
         @Override public void update () {
           sounder.update();
           // a loop that couldn't start keeps trying (see Sounder.BaseClip.update)
-          if (!(_completed || sounder.isPlaying() || sounder.loops())) {
+          if (!(_completed || sounder.isPlaying() || sounder.isWaiting())) {
             _completed = true;
             ((Model)scope.getParentScope()).completed((Model.Implementation)scope);
           }

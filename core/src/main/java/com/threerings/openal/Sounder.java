@@ -107,6 +107,15 @@ public class Sounder extends SimpleScope
     public abstract boolean isPlaying ();
 
     /**
+     * Checks whether the sound is a started loop that isn't playing yet (every source taken,
+     * say) and will try again to start on a later update.
+     */
+    public boolean isWaiting ()
+    {
+      return false;
+    }
+
+    /**
      * Updates the sound.
      */
     public void update ()
@@ -175,6 +184,12 @@ public class Sounder extends SimpleScope
     }
 
     @Override
+    public boolean isWaiting ()
+    {
+      return _sound != null && _started.value && loops() && !isPlaying();
+    }
+
+    @Override
     public void update ()
     {
       if (_sound == null) {
@@ -184,7 +199,7 @@ public class Sounder extends SimpleScope
       updatePitchScale();
       // a loop that found every source taken (or started out of earshot) tries again now and
       // then, rather than staying silent for good
-      if (_started.value && loops() && !isPlaying()) {
+      if (isWaiting()) {
         long now = System.currentTimeMillis();
         if (now >= _nextRetry) {
           _nextRetry = now + LOOP_RETRY_INTERVAL;
@@ -925,6 +940,12 @@ public class Sounder extends SimpleScope
     }
 
     @Override
+    public boolean isWaiting ()
+    {
+      return _sounder != null && _sounder.isWaiting();
+    }
+
+    @Override
     public void update ()
     {
       if (_sounder != null) {
@@ -1069,6 +1090,17 @@ public class Sounder extends SimpleScope
     {
       for (Sounder sounder : _sounders) {
         if (sounder.isPlaying()) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    @Override
+    public boolean isWaiting ()
+    {
+      for (Sounder sounder : _sounders) {
+        if (sounder.isWaiting()) {
           return true;
         }
       }
@@ -1424,6 +1456,12 @@ public class Sounder extends SimpleScope
     }
 
     @Override
+    public boolean isWaiting ()
+    {
+      return _sounder != null && _sounder.isWaiting();
+    }
+
+    @Override
     public void update ()
     {
       if (_sounder != null) {
@@ -1538,6 +1576,15 @@ public class Sounder extends SimpleScope
   public boolean isPlaying ()
   {
     return _impl.isPlaying();
+  }
+
+  /**
+   * Checks whether the sound is a started loop that couldn't start yet and will keep trying
+   * as it's updated.
+   */
+  public boolean isWaiting ()
+  {
+    return _impl.isWaiting();
   }
 
   /**
