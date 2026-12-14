@@ -1232,6 +1232,12 @@ public class ConfigEditor extends BaseConfigEditor
       return ConfigEditor.this.getArgumentHint(clazz, name);
     }
 
+    @Override // from EditorContext
+    public boolean isArgumentEditable (Property property)
+    {
+      return ConfigEditor.this.isArgumentEditable(property);
+    }
+
     // documentation inherited from interface ItemListener
     public void itemStateChanged (ItemEvent event)
     {

@@ -210,6 +210,9 @@ public abstract class ConfigReferenceEditor extends PropertyEditor
           if (property == null) {
             continue;
           }
+        } else if (!_ctx.isArgumentEditable(property)) {
+          ref.getArguments().remove(parameter.name);
+          continue;
         }
         PropertyEditor editor = null;
         if (idx < ocount) {
