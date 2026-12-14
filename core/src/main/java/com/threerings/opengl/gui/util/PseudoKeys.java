@@ -781,6 +781,10 @@ public class PseudoKeys
           case GLFW.GLFW_KEY_F24: return "F24";
           case GLFW.GLFW_KEY_F25: return "F25";
         }
+        if ((key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) ||
+            (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9)) {
+          return String.valueOf((char)key);
+        }
         String name = GLFW.glfwGetKeyName(key, 0);
         return (name != null) ? StringUtil.toUSUpperCase(name) : "Unknown(" + key + ")";
       }
