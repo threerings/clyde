@@ -43,6 +43,7 @@ import com.threerings.opengl.util.PreloadableSet;
 
 import com.threerings.tudey.client.TudeySceneView;
 import com.threerings.tudey.config.ActorConfig;
+import com.threerings.tudey.shape.config.ShapeConfig;
 import com.threerings.tudey.util.ActorAdvancer;
 import com.threerings.tudey.util.TudeyContext;
 
@@ -137,6 +138,15 @@ public class Actor extends DeepObject
   public ActorConfig.Original getOriginal ()
   {
     return _original;
+  }
+
+  /**
+   * Returns the actor's shape, in its present state: its config's, by default. Clients go by
+   * this; the logic of an actor whose shape changes must keep up (ActorLogic.updateActorShape).
+   */
+  public ShapeConfig getShape (ConfigManager cfgmgr)
+  {
+    return _original.getShape(cfgmgr);
   }
 
   /**
