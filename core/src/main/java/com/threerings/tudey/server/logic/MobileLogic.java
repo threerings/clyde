@@ -60,7 +60,7 @@ public class MobileLogic extends ActorLogic
   {
     // if enough time has elapsed without our being seen, enter stasis
     int stasisInterval = ((ActorConfig.Mobile)_config).stasisInterval;
-    if (stasisInterval > 0 && timestamp - _snaptime > stasisInterval) {
+    if (stasisInterval > 0 && timestamp - _snaptime > stasisInterval && canEnterStasis()) {
       _scenemgr.removeTickParticipant(this);
       _inStasis = true;
       enteredStasis();
@@ -213,6 +213,16 @@ public class MobileLogic extends ActorLogic
     _inStasis = false;
     _advancer.jump(_scenemgr.getTimestamp());
     leftStasis();
+  }
+
+  /**
+   * Whether the actor may go into stasis now that it's gone unseen for the stasis interval.
+   * Refuse while the actor's own tick still has work that others wait on, such as removing
+   * itself.
+   */
+  protected boolean canEnterStasis ()
+  {
+    return true;
   }
 
   /**
