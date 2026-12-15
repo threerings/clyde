@@ -1033,7 +1033,7 @@ public class ActorSprite extends Sprite
     _model.setUserObject(this);
     _attachedModels = Maps.newHashMap();
     _attachedModels.put(_model, true);
-    _shape = new ShapeElement(_actor.getOriginal().getShape(ctx.getConfigManager()));
+    _shape = new ShapeElement(_actor.getShape(ctx.getConfigManager()));
     _shape.setUserObject(this);
 
     // register as tick participant
@@ -1575,7 +1575,7 @@ public class ActorSprite extends Sprite
   {
     _shape.getTransform().set(_actor.getTranslation(), _actor.getRotation(), 1f);
     // resetting the config also updates the bounds
-    _shape.setConfig(_actor.getOriginal().getShape(_ctx.getConfigManager()));
+    _shape.setConfig(_actor.getShape(_ctx.getConfigManager()));
   }
 
   /**

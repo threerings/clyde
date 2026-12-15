@@ -93,7 +93,7 @@ public class ActorLogic extends Logic
     } else {
       _actor = (Actor)actor.clone();
     }
-    _shape = new ShapeElement(config.getShape(scenemgr.getConfigManager()));
+    _shape = new ShapeElement(_actor.getShape(scenemgr.getConfigManager()));
     _shape.setUserObject(this);
     updateShape();
     updateCollisionFlags();
@@ -680,6 +680,21 @@ public class ActorLogic extends Logic
     _shape.updateBounds();
 
     // notify observers that the shape has changed
+    _shapeObservers.apply(_shapeDidChangeOp);
+  }
+
+  /**
+   * Takes on the actor's shape if its state has changed it (see Actor.getShape). Not part of
+   * updateShape, as most actors' never does.
+   */
+  protected void updateActorShape ()
+  {
+    Shape shape = _actor.getShape(_scenemgr.getConfigManager()).getShape();
+    if (_shape.getLocalShape() == shape) {
+      return;
+    }
+    _shapeObservers.apply(_shapeWillChangeOp);
+    _shape.setLocalShape(shape);
     _shapeObservers.apply(_shapeDidChangeOp);
   }
 
