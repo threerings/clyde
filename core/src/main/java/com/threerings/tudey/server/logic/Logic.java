@@ -91,6 +91,9 @@ public abstract class Logic extends ShallowObject
 
   /**
    * Returns the tags for this logic, if any.
+   * This method is soft-deprecated. It may end up allocating and creating a new array, and
+   * if all you're doing is checking for the presence of a single tag, that's extremely
+   * wasteful. Please consider using `hasTag(tag)`.
    */
   public String[] getTags ()
   {
