@@ -116,7 +116,7 @@ public class FontConfig extends ManagedConfig
     @Editable(editor="resource", nullable=true)
     @FileConstraints(
       description="m.font_files_desc",
-      extensions={".ttf", ".ttc"},
+      extensions={".ttf", ".ttc", ".otf"},
       directory="font_dir")
     public String file;
 
