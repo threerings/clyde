@@ -199,14 +199,19 @@ public abstract class GlDisplayApp extends GlApp
   }
 
   /**
-   * Synchronizes the frame rate to the given FPS. Negative values are no-ops.
+   * Synchronizes the frame rate to the given FPS. Call once per frame; zero and negative values
+   * are no-ops.
+   *
+   * <p>Each frame is timed from when the last one was <em>due</em>, not from when we woke up:
+   * {@link Thread#sleep} always overshoots a little, and timing from the wakeup would add that to
+   * every frame. A frame that runs late shortens the wait for the next one, by up to one frame.
    */
   public void sync (int fps)
   {
     if (fps <= 0) return;
     long targetNanos = 1_000_000_000L / fps;
-    long elapsed = System.nanoTime() - _lastFrameTime;
-    long sleepNanos = targetNanos - elapsed;
+    long due = _lastFrameTime + targetNanos;
+    long sleepNanos = due - System.nanoTime();
     if (sleepNanos > 0) {
       try {
         Thread.sleep(sleepNanos / 1_000_000, (int)(sleepNanos % 1_000_000));
@@ -214,7 +219,9 @@ public abstract class GlDisplayApp extends GlApp
         // ignore
       }
     }
-    _lastFrameTime = System.nanoTime();
+    // if we're over a frame late, drop the frames we missed rather than racing to catch up
+    long now = System.nanoTime();
+    _lastFrameTime = (now - due > targetNanos) ? now - targetNanos : due;
   }
 
   protected void initSharedManagers ()
@@ -808,7 +815,7 @@ public abstract class GlDisplayApp extends GlApp
   /** Whether the main loop is running. */
   protected volatile boolean _running;
 
-  /** Last frame time for sync(). */
+  /** When the last frame was due, for sync(). */
   protected long _lastFrameTime = System.nanoTime();
 
   /** Our root. */
