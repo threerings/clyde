@@ -202,8 +202,34 @@ public class CharacterTextFactory extends TextFactory
         // offsets in whole pixels from the start of the run, so the glyphs snap to the pixel grid
         // together rather than each on its own
         float scale = atlas.scale;
+        TextureUnit[] units = null;
         for (int ii = 0; ii < glyphs.length; ii++) {
-          atlas.render(renderer, glyphs[ii], x + Math.round(positions[ii] * scale) / scale, y);
+          Glyph glyph = glyphs[ii];
+          if (glyph._bounds == null) {
+            continue; // whitespace
+          }
+          Raster raster = atlas.getRaster(glyph);
+          if (raster == null) {
+            // we can't write to a texture while drawing
+            if (units != null) {
+              GL11.glEnd();
+              units = null;
+            }
+            raster = atlas.createRaster(renderer, glyph);
+          }
+          // draw all we can in one go: neighbors nearly always share a texture
+          if (raster.units != units) {
+            if (units != null) {
+              GL11.glEnd();
+            }
+            renderer.setTextureState(units = raster.units);
+            renderer.setMatrixMode(GL11.GL_MODELVIEW);
+            GL11.glBegin(GL11.GL_QUADS);
+          }
+          raster.render(x + Math.round(positions[ii] * scale) / scale, y);
+        }
+        if (units != null) {
+          GL11.glEnd();
         }
       }
     };
@@ -454,18 +480,11 @@ public class CharacterTextFactory extends TextFactory
     }
 
     /**
-     * Renders a glyph with its pen at the specified position.
+     * Returns the raster of the specified glyph, or null if we have yet to create it.
      */
-    public void render (Renderer renderer, Glyph glyph, float x, float y)
+    public Raster getRaster (Glyph glyph)
     {
-      if (glyph._bounds == null) {
-        return; // whitespace
-      }
-      Raster raster = _rasters.get(glyph);
-      if (raster == null) {
-        _rasters.put(glyph, raster = createRaster(renderer, glyph));
-      }
-      raster.render(renderer, x, y);
+      return _rasters.get(glyph);
     }
 
     /**
@@ -479,9 +498,10 @@ public class CharacterTextFactory extends TextFactory
     }
 
     /**
-     * Rasterizes a glyph into one of our textures.
+     * Rasterizes a glyph (which can't be blank) into one of our textures. This must not be called
+     * between glBegin and glEnd.
      */
-    protected Raster createRaster (Renderer renderer, Glyph glyph)
+    public Raster createRaster (Renderer renderer, Glyph glyph)
     {
       Rectangle bounds = new Rectangle();
       BufferedImage image = glyph.createImage(scale, bounds);
@@ -509,6 +529,7 @@ public class CharacterTextFactory extends TextFactory
       raster.y1 = (bounds.y + bias) / scale;
       raster.x2 = (bounds.x + bounds.width + bias) / scale;
       raster.y2 = (bounds.y + bounds.height + bias) / scale;
+      _rasters.put(glyph, raster);
       return raster;
     }
 
@@ -534,16 +555,14 @@ public class CharacterTextFactory extends TextFactory
     public float s1, t1, s2, t2;
 
     /**
-     * Renders the glyph with its pen at the specified position.
+     * Emits the glyph's quad with its pen at the specified position. The caller sets the texture
+     * state, and makes the calls to glBegin and glEnd.
      */
-    public void render (Renderer renderer, float x, float y)
+    public void render (float x, float y)
     {
       float lx = x + x1, ly = y + y1;
       float ux = x + x2, uy = y + y2;
 
-      renderer.setTextureState(units);
-      renderer.setMatrixMode(GL11.GL_MODELVIEW);
-      GL11.glBegin(GL11.GL_QUADS);
       GL11.glTexCoord2f(s1, t1);
       GL11.glVertex2f(lx, ly);
       GL11.glTexCoord2f(s2, t1);
@@ -552,7 +571,6 @@ public class CharacterTextFactory extends TextFactory
       GL11.glVertex2f(ux, uy);
       GL11.glTexCoord2f(s1, t2);
       GL11.glVertex2f(lx, uy);
-      GL11.glEnd();
     }
   }
 
