@@ -37,7 +37,6 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
 
-import com.threerings.opengl.renderer.Color4f;
 import com.threerings.opengl.renderer.Renderer;
 import com.threerings.opengl.renderer.Texture2D;
 import com.threerings.opengl.renderer.TextureUnit;
@@ -74,17 +73,9 @@ public class MaskedImage extends Image
   }
 
   @Override
-  public void render (
-    Renderer renderer, int sx, int sy, int swidth, int sheight,
-    int tx, int ty, int twidth, int theight, Color4f color, float alpha)
+  public void addRegion (
+    int sx, int sy, int swidth, int sheight, int tx, int ty, int twidth, int theight)
   {
-    // don't bother rendering if it's completely transparent
-    if (alpha == 0f) {
-      return;
-    }
-
-    // initialize the texture units if necessary
-    load(renderer, -1);
     float lx = sx / (float)_twidth;
     float ly = sy / (float)_theight;
     float ux = (sx+swidth) / (float)_twidth;
@@ -97,11 +88,6 @@ public class MaskedImage extends Image
     float mlt = sy / (float)theight * mheight;
     float mut = (sy + sheight) / (float)theight  * mheight;
 
-    float a = color.a * alpha;
-    renderer.setColorState(color.r * a, color.g * a, color.b * a, a);
-    renderer.setTextureState(_units);
-    renderer.setMatrixMode(GL11.GL_MODELVIEW);
-    GL11.glBegin(GL11.GL_QUADS);
     GL11.glTexCoord2f(lx, ly);
     GL13.glMultiTexCoord2f(
       GL13.GL_TEXTURE1, mls, mlt);
@@ -118,7 +104,6 @@ public class MaskedImage extends Image
     GL13.glMultiTexCoord2f(
       GL13.GL_TEXTURE1, mls, mut);
     GL11.glVertex2f(tx, ty+theight);
-    GL11.glEnd();
   }
 
 
