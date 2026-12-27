@@ -25,6 +25,7 @@
 
 package com.threerings.opengl.gui.background;
 
+import com.threerings.opengl.renderer.Color4f;
 import com.threerings.opengl.renderer.Renderer;
 
 import com.threerings.opengl.gui.Image;
@@ -266,33 +267,41 @@ public class ImageBackground extends Background
   protected void renderFramed (
     Renderer renderer, int x, int y, int width, int height, float alpha)
   {
-    // render each of our image sections appropriately
+    // don't bother rendering if it's completely transparent
+    if (alpha == 0f) {
+      return;
+    }
+
+    // render each of our image sections appropriately, all in one go
     int twidth = _image.getWidth(), theight = _image.getHeight();
+    _image.begin(renderer, Color4f.WHITE, alpha);
 
     // draw the corners
-    _image.render(renderer, 0, 0, _frame.left, _frame.bottom, x, y, alpha);
-    _image.render(renderer, twidth-_frame.right, 0, _frame.right, _frame.bottom,
-           x+width-_frame.right, y, alpha);
-    _image.render(renderer, 0, theight-_frame.top, _frame.left, _frame.top,
-           x, y+height-_frame.top, alpha);
-    _image.render(renderer, twidth-_frame.right, theight-_frame.top, _frame.right, _frame.top,
-           x+width-_frame.right, y+height-_frame.top, alpha);
+    _image.addRegion(0, 0, _frame.left, _frame.bottom, x, y, _frame.left, _frame.bottom);
+    _image.addRegion(twidth-_frame.right, 0, _frame.right, _frame.bottom,
+           x+width-_frame.right, y, _frame.right, _frame.bottom);
+    _image.addRegion(0, theight-_frame.top, _frame.left, _frame.top,
+           x, y+height-_frame.top, _frame.left, _frame.top);
+    _image.addRegion(twidth-_frame.right, theight-_frame.top, _frame.right, _frame.top,
+           x+width-_frame.right, y+height-_frame.top, _frame.right, _frame.top);
 
     // draw the "gaps"
     int wmiddle = twidth - _frame.getHorizontal(), hmiddle = theight - _frame.getVertical();
     int gwmiddle = width - _frame.getHorizontal(), ghmiddle = height - _frame.getVertical();
-    _image.render(renderer, _frame.left, 0, wmiddle, _frame.bottom,
-           x+_frame.left, y, gwmiddle, _frame.bottom, alpha);
-    _image.render(renderer, _frame.left, theight-_frame.top, wmiddle, _frame.top, x+_frame.left,
-           y+height-_frame.top, gwmiddle, _frame.top, alpha);
-    _image.render(renderer, 0, _frame.bottom, _frame.left, hmiddle, x, y+_frame.bottom,
-           _frame.left, ghmiddle, alpha);
-    _image.render(renderer, twidth-_frame.right, _frame.bottom, _frame.right, hmiddle,
-           x+width-_frame.right, y+_frame.bottom, _frame.right, ghmiddle, alpha);
+    _image.addRegion(_frame.left, 0, wmiddle, _frame.bottom,
+           x+_frame.left, y, gwmiddle, _frame.bottom);
+    _image.addRegion(_frame.left, theight-_frame.top, wmiddle, _frame.top, x+_frame.left,
+           y+height-_frame.top, gwmiddle, _frame.top);
+    _image.addRegion(0, _frame.bottom, _frame.left, hmiddle, x, y+_frame.bottom,
+           _frame.left, ghmiddle);
+    _image.addRegion(twidth-_frame.right, _frame.bottom, _frame.right, hmiddle,
+           x+width-_frame.right, y+_frame.bottom, _frame.right, ghmiddle);
 
     // draw the center
-    _image.render(renderer, _frame.left, _frame.bottom, wmiddle, hmiddle,
-           x+_frame.left, y+_frame.bottom, gwmiddle, ghmiddle, alpha);
+    _image.addRegion(_frame.left, _frame.bottom, wmiddle, hmiddle,
+           x+_frame.left, y+_frame.bottom, gwmiddle, ghmiddle);
+
+    _image.end();
   }
 
   protected void renderAspectScaled (

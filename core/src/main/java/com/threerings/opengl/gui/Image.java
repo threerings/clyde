@@ -171,18 +171,39 @@ public class Image
       return;
     }
 
+    begin(renderer, color, alpha);
+    addRegion(sx, sy, swidth, sheight, tx, ty, twidth, theight);
+    end();
+  }
+
+  /**
+   * Starts rendering regions of this image in the specified color. Follow this with any number of
+   * calls to {@link #addRegion} and one to {@link #end}, with no other rendering in between.
+   */
+  public void begin (Renderer renderer, Color4f color, float alpha)
+  {
     // initialize the texture units if necessary
     load(renderer, -1);
-    float lx = sx / (float)_twidth;
-    float ly = sy / (float)_theight;
-    float ux = (sx+swidth) / (float)_twidth;
-    float uy = (sy+sheight) / (float)_theight;
 
     float a = color.a * alpha;
     renderer.setColorState(color.r * a, color.g * a, color.b * a, a);
     renderer.setTextureState(_units);
     renderer.setMatrixMode(GL11.GL_MODELVIEW);
     GL11.glBegin(GL11.GL_QUADS);
+  }
+
+  /**
+   * Adds a region of this image at the specified coordinates, scaled to the specified size. This
+   * must be called between {@link #begin} and {@link #end}.
+   */
+  public void addRegion (
+    int sx, int sy, int swidth, int sheight, int tx, int ty, int twidth, int theight)
+  {
+    float lx = sx / (float)_twidth;
+    float ly = sy / (float)_theight;
+    float ux = (sx+swidth) / (float)_twidth;
+    float uy = (sy+sheight) / (float)_theight;
+
     GL11.glTexCoord2f(lx, ly);
     GL11.glVertex2f(tx, ty);
     GL11.glTexCoord2f(ux, ly);
@@ -191,6 +212,13 @@ public class Image
     GL11.glVertex2f(tx + twidth, ty + theight);
     GL11.glTexCoord2f(lx, uy);
     GL11.glVertex2f(tx, ty + theight);
+  }
+
+  /**
+   * Finishes rendering the regions of this image.
+   */
+  public void end ()
+  {
     GL11.glEnd();
   }
 
