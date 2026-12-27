@@ -32,9 +32,11 @@ import java.awt.RenderingHints;
 import java.awt.color.ColorSpace;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.awt.image.ColorModel;
 import java.awt.image.ComponentColorModel;
 import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferByte;
+import java.awt.image.IndexColorModel;
 import java.awt.image.Raster;
 
 import java.nio.ByteBuffer;
@@ -439,9 +441,26 @@ public abstract class Texture
   protected static ByteBuffer getData (
     BufferedImage image, boolean premultiply, int width, int height, boolean rescale)
   {
-    int iwidth = image.getWidth(), iheight = image.getHeight();
     int ncomps = image.getColorModel().getNumComponents();
-    // create a compatible color model
+    BufferedImage dest = createDataImage(ncomps, premultiply, width, height);
+    byte[] rgba = ((DataBufferByte)dest.getRaster().getDataBuffer()).getData();
+    boolean resize = (width != image.getWidth() || height != image.getHeight());
+    if (resize || !copyFlipped(image, premultiply, rgba)) {
+      drawFlipped(image, dest, rescale);
+    }
+
+    // copy the pixel data to a byte buffer
+    ByteBuffer data = BufferUtils.createByteBuffer(width * height * ncomps);
+    data.put(rgba).rewind();
+    return data;
+  }
+
+  /**
+   * Creates an image whose bytes are laid out as OpenGL wants them.
+   */
+  protected static BufferedImage createDataImage (
+    int ncomps, boolean premultiply, int width, int height)
+  {
     boolean hasAlpha = (ncomps == 2 || ncomps == 4);
     ComponentColorModel cmodel = new ComponentColorModel(
       ColorSpace.getInstance(ncomps >= 3 ? ColorSpace.CS_sRGB : ColorSpace.CS_GRAY),
@@ -449,14 +468,20 @@ public abstract class Texture
       hasAlpha && premultiply,
       hasAlpha ? Transparency.TRANSLUCENT : Transparency.OPAQUE,
       DataBuffer.TYPE_BYTE);
-
-    // create the target image
-    BufferedImage dest = new BufferedImage(
+    return new BufferedImage(
       cmodel,
       Raster.createInterleavedRaster(DataBuffer.TYPE_BYTE, width, height, ncomps, null),
       cmodel.isAlphaPremultiplied(), null);
+  }
 
-    // draw the image into the target buffer, scaling and flipping it in the process
+  /**
+   * Draws an image into one from {@link #createDataImage}, flipping it (and scaling it to fit, if
+   * requested) in the process.
+   */
+  protected static void drawFlipped (BufferedImage image, BufferedImage dest, boolean rescale)
+  {
+    int width = dest.getWidth(), height = dest.getHeight();
+    int iwidth = image.getWidth(), iheight = image.getHeight();
     double xscale, yscale;
     if (rescale && (width != iwidth || height != iheight)) {
       xscale = (double)width / iwidth;
@@ -478,12 +503,65 @@ public abstract class Texture
     } finally {
       graphics.dispose();
     }
+  }
 
-    // get the pixel data and copy it to a byte buffer
-    byte[] rgba = ((DataBufferByte)dest.getRaster().getDataBuffer()).getData();
-    ByteBuffer data = BufferUtils.createByteBuffer(width * height * ncomps);
-    data.put(rgba).rewind();
-    return data;
+  /**
+   * Does the job of {@link #drawFlipped} for the usual kinds of image, at their own size. The
+   * result is the same, but Java2D has no fast loop for drawing into our layout.
+   *
+   * @return false, with nothing copied, if it's a kind we have to draw.
+   */
+  protected static boolean copyFlipped (BufferedImage image, boolean premultiply, byte[] dest)
+  {
+    ColorModel cmodel = image.getColorModel();
+    int ncomps = cmodel.getNumComponents();
+    byte[] colors = null;
+    if (cmodel instanceof IndexColorModel && cmodel.getPixelSize() <= 8) {
+      // draw just the palette, then look the pixels up in it
+      BufferedImage palette = new BufferedImage(
+        1 << cmodel.getPixelSize(), 1, BufferedImage.TYPE_BYTE_INDEXED, (IndexColorModel)cmodel);
+      byte[] indices = ((DataBufferByte)palette.getRaster().getDataBuffer()).getData();
+      for (int ii = 0; ii < indices.length; ii++) {
+        indices[ii] = (byte)ii;
+      }
+      BufferedImage drawn = createDataImage(ncomps, premultiply, indices.length, 1);
+      drawFlipped(palette, drawn, false);
+      colors = ((DataBufferByte)drawn.getRaster().getDataBuffer()).getData();
+
+    } else if (!(cmodel instanceof ComponentColorModel) ||
+        cmodel.getTransferType() != DataBuffer.TYPE_BYTE ||
+        cmodel.getPixelSize() != ncomps * 8 ||
+        !cmodel.getColorSpace().isCS_sRGB() ||
+        cmodel.isAlphaPremultiplied() ||
+        (cmodel.hasAlpha() && !premultiply)) { // Java2D premultiplies and divides again
+      return false;
+    }
+
+    int width = image.getWidth();
+    Raster raster = image.getRaster();
+    int[] row = new int[width * raster.getNumBands()];
+    for (int yy = image.getHeight() - 1, didx = 0; yy >= 0; yy--) {
+      raster.getPixels(0, yy, width, 1, row);
+      if (colors != null) {
+        for (int index : row) {
+          System.arraycopy(colors, index * ncomps, dest, didx, ncomps);
+          didx += ncomps;
+        }
+      } else if (ncomps == 4) {
+        for (int ii = 0; ii < row.length; ii += 4) {
+          int alpha = row[ii + 3];
+          dest[didx++] = (byte)((row[ii] * alpha + 127) / 255);
+          dest[didx++] = (byte)((row[ii + 1] * alpha + 127) / 255);
+          dest[didx++] = (byte)((row[ii + 2] * alpha + 127) / 255);
+          dest[didx++] = (byte)alpha;
+        }
+      } else {
+        for (int value : row) {
+          dest[didx++] = (byte)value;
+        }
+      }
+    }
+    return true;
   }
 
   /** The renderer responsible for this texture. */
