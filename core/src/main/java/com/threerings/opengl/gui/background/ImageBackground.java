@@ -202,9 +202,17 @@ public class ImageBackground extends Background
   protected void renderTiled (
     Renderer renderer, int x, int y, int width, int height, float alpha)
   {
+    // don't bother rendering if it's completely transparent
+    if (alpha == 0f) {
+      return;
+    }
+
+    // render all of our tiles in one go
     int iwidth = _image.getWidth(), iheight = _image.getHeight();
+    _image.begin(renderer, Color4f.WHITE, alpha);
+
     if (_mode == TILE_X) {
-      renderRow(renderer, x, y, width, Math.min(height, iheight), 0, alpha);
+      addRow(x, y, width, Math.min(height, iheight), 0);
 
     } else if (_mode == TILE_Y) {
       int up = height / iheight;
@@ -212,17 +220,14 @@ public class ImageBackground extends Background
       int remain = height % iheight;
       int offset = 0;
       if (remain > 0 && (_anchor == ANCHOR_UL || _anchor == ANCHOR_UR)) {
-        _image.render(renderer, 0, iheight - remain, iwidth, remain,
-            x, y, iwidth, remain, alpha);
+        _image.addRegion(0, iheight - remain, iwidth, remain, x, y, iwidth, remain);
         offset = remain;
       }
       for (int yy = 0; yy < up; yy++) {
-        _image.render(renderer, 0, 0, iwidth, iheight,
-               x, offset + y + yy*iheight, iwidth, iheight, alpha);
+        _image.addRegion(0, 0, iwidth, iheight, x, offset + y + yy*iheight, iwidth, iheight);
       }
       if (remain > 0 && (_anchor == ANCHOR_LL || _anchor == ANCHOR_LR)) {
-        _image.render(renderer, 0, 0, iwidth, remain,
-               x, y + up*iheight, iwidth, remain, alpha);
+        _image.addRegion(0, 0, iwidth, remain, x, y + up*iheight, iwidth, remain);
       }
 
     } else if (_mode == TILE_XY) {
@@ -230,37 +235,38 @@ public class ImageBackground extends Background
       int remain = height % iheight;
       int offset = 0;
       if (remain > 0 && (_anchor == ANCHOR_UL || _anchor == ANCHOR_UR)) {
-        renderRow(renderer, x, y, width, remain, iheight - remain, alpha);
+        addRow(x, y, width, remain, iheight - remain);
         offset = remain;
       }
       for (int yy = 0; yy < up; yy++) {
-        renderRow(renderer, x, offset + y + yy*iheight, width, iheight, 0, alpha);
+        addRow(x, offset + y + yy*iheight, width, iheight, 0);
       }
       if (remain > 0 && (_anchor == ANCHOR_LL || _anchor == ANCHOR_LR)) {
-        renderRow(renderer, x, y + up*iheight, width, remain, 0, alpha);
+        addRow(x, y + up*iheight, width, remain, 0);
       }
     }
+
+    _image.end();
   }
 
-  protected void renderRow (
-    Renderer renderer, int x, int y, int width, int iheight, int sy, float alpha)
+  /**
+   * Adds a row of tiles. This must be called between {@link Image#begin} and {@link Image#end}.
+   */
+  protected void addRow (int x, int y, int width, int iheight, int sy)
   {
     int iwidth = _image.getWidth();
     int across = width / iwidth;
     int remain = width % iwidth;
     int offset = 0;
     if (remain > 0 && (_anchor == ANCHOR_LR || _anchor == ANCHOR_UR)) {
-      _image.render(renderer, iwidth - remain, sy, remain, iheight,
-          x, y, remain, iheight, alpha);
+      _image.addRegion(iwidth - remain, sy, remain, iheight, x, y, remain, iheight);
       offset = remain;
     }
     for (int xx = 0; xx < across; xx++) {
-      _image.render(renderer, 0, sy, iwidth, iheight,
-             offset + x + xx*iwidth, y, iwidth, iheight, alpha);
+      _image.addRegion(0, sy, iwidth, iheight, offset + x + xx*iwidth, y, iwidth, iheight);
     }
     if (remain > 0 && (_anchor == ANCHOR_LL || _anchor == ANCHOR_UL)) {
-      _image.render(renderer, 0, sy, remain, iheight,
-             x + across*iwidth, y, remain, iheight, alpha);
+      _image.addRegion(0, sy, remain, iheight, x + across*iwidth, y, remain, iheight);
     }
   }
 
