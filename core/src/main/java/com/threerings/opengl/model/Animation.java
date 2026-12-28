@@ -1153,7 +1153,7 @@ public class Animation extends SimpleScope
   public void start ()
   {
     resetEpoch();
-    _lastTickTimestamp = ScopeUtil.resolveTimestamp(this, Scope.NOW).value;
+    _lastTickTimestamp = getNow();
     _impl.start();
   }
 
@@ -1227,7 +1227,7 @@ public class Animation extends SimpleScope
   {
     // Since we may have been taken off the tickable queue, elapsed is invalid.
     // Fix elapsed based on our own internal timestamping.
-    long nnow = ScopeUtil.resolveTimestamp(this, Scope.NOW).value;
+    long nnow = getNow();
     float telapsed = (nnow - _lastTickTimestamp) / 1000f;
     _lastTickTimestamp = nnow;
 
@@ -1376,7 +1376,15 @@ public class Animation extends SimpleScope
    */
   protected void resetEpoch ()
   {
-    _epoch.value = ScopeUtil.resolveTimestamp(this, Scope.NOW).value;
+    _epoch.value = getNow();
+  }
+
+  /**
+   * Returns the current time according to our clock, or the system time if we don't have one.
+   */
+  protected long getNow ()
+  {
+    return (_now == null) ? System.currentTimeMillis() : _now.value;
   }
 
   /**
@@ -1512,6 +1520,10 @@ public class Animation extends SimpleScope
 
   /** The lazily-initialized list of animation observers. */
   protected ObserverList<AnimationObserver> _observers;
+
+  /** The current time, or <code>null</code> if there is no clock in our scope. */
+  @Bound
+  protected MutableLong _now;
 
   /** The last timestamp for our tick. */
   protected long _lastTickTimestamp;
