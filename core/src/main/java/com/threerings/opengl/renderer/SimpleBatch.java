@@ -295,9 +295,9 @@ public class SimpleBatch extends Batch
     public boolean call ()
     {
       // Debug: check GL state before draw to diagnose macOS Metal null pointer crashes
-      int vbo = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
       int ebo = GL11.glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
       if (ebo == 0) {
+        int vbo = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         log.warning("DrawBufferRangeElements with no EBO bound!",
           "mode", _mode, "start", _start, "end", _end,
           "count", _count, "type", _type, "offset", _offset, "vbo", vbo);
